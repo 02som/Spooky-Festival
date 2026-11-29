@@ -1,0 +1,463 @@
+{
+  "2026-03-20": {
+    "meta": {
+      "event": "QUADRUPLE WITCHING",
+      "tradeDate": "2026-03-20",
+      "sector": "Tech (나스닥 상장 대형 기술주)",
+      "timezone": "America/New_York",
+      "interval": "1h",
+      "chgPct": "전일 종가 대비 등락률(%) = (가격 / prevClose - 1) * 100",
+      "source": "Yahoo Finance chart API (scripts/build_demo_data.py)",
+      "tickers": [
+        {
+          "ticker": "MU",
+          "name": "Micron Technology",
+          "prevClose": 444.27
+        },
+        {
+          "ticker": "INTC",
+          "name": "Intel",
+          "prevClose": 46.18
+        },
+        {
+          "ticker": "NVDA",
+          "name": "NVIDIA",
+          "prevClose": 178.56
+        },
+        {
+          "ticker": "QCOM",
+          "name": "Qualcomm",
+          "prevClose": 131.28
+        },
+        {
+          "ticker": "ARM",
+          "name": "Arm Holdings",
+          "prevClose": 129.82
+        },
+        {
+          "ticker": "MSFT",
+          "name": "Microsoft",
+          "prevClose": 389.02
+        },
+        {
+          "ticker": "ADBE",
+          "name": "Adobe",
+          "prevClose": 245.99
+        },
+        {
+          "ticker": "WDAY",
+          "name": "Workday",
+          "prevClose": 133.38
+        }
+      ]
+    },
+    "frames": [
+      {
+        "t": "09:30",
+        "quotes": {
+          "MU": -0.08,
+          "INTC": 1.67,
+          "NVDA": -0.31,
+          "QCOM": 0.02,
+          "ARM": 5.45,
+          "MSFT": -0.57,
+          "ADBE": -1.3,
+          "WDAY": -1.02
+        }
+      },
+      {
+        "t": "10:30",
+        "quotes": {
+          "MU": -3.09,
+          "INTC": -2.6,
+          "NVDA": -1.58,
+          "QCOM": 0.57,
+          "ARM": 2.85,
+          "MSFT": -0.86,
+          "ADBE": 0.74,
+          "WDAY": 1.3
+        }
+      },
+      {
+        "t": "11:30",
+        "quotes": {
+          "MU": -3.13,
+          "INTC": -1.88,
+          "NVDA": -1.6,
+          "QCOM": 0.06,
+          "ARM": 3.6,
+          "MSFT": -1.44,
+          "ADBE": 0.32,
+          "WDAY": 1.48
+        }
+      },
+      {
+        "t": "12:30",
+        "quotes": {
+          "MU": -3.11,
+          "INTC": -2.14,
+          "NVDA": -1.44,
+          "QCOM": -0.32,
+          "ARM": 4.14,
+          "MSFT": -1.14,
+          "ADBE": 0.61,
+          "WDAY": 2.32
+        }
+      },
+      {
+        "t": "13:30",
+        "quotes": {
+          "MU": -4.8,
+          "INTC": -3.52,
+          "NVDA": -1.95,
+          "QCOM": -0.92,
+          "ARM": 3.28,
+          "MSFT": -1.45,
+          "ADBE": 0.78,
+          "WDAY": 2.05
+        }
+      },
+      {
+        "t": "14:30",
+        "quotes": {
+          "MU": -5.51,
+          "INTC": -4.36,
+          "NVDA": -2.41,
+          "QCOM": -0.83,
+          "ARM": 2.52,
+          "MSFT": -1.69,
+          "ADBE": 0.46,
+          "WDAY": 2.07
+        }
+      },
+      {
+        "t": "15:30",
+        "quotes": {
+          "MU": -6.35,
+          "INTC": -5.22,
+          "NVDA": -3.43,
+          "QCOM": -0.72,
+          "ARM": 1.91,
+          "MSFT": -1.78,
+          "ADBE": 1.06,
+          "WDAY": 2.08
+        }
+      },
+      {
+        "t": "16:00",
+        "quotes": {
+          "MU": -4.81,
+          "INTC": -5.0,
+          "NVDA": -3.28,
+          "QCOM": -1.05,
+          "ARM": 1.95,
+          "MSFT": -1.84,
+          "ADBE": 0.88,
+          "WDAY": 1.93
+        }
+      }
+    ]
+  },
+  "2026-06-18": {
+    "meta": {
+      "event": "QUADRUPLE WITCHING",
+      "tradeDate": "2026-06-18",
+      "sector": "Tech (나스닥 상장 대형 기술주)",
+      "timezone": "America/New_York",
+      "interval": "1h",
+      "chgPct": "전일 종가 대비 등락률(%) = (가격 / prevClose - 1) * 100",
+      "source": "Yahoo Finance chart API (scripts/build_demo_data.py)",
+      "tickers": [
+        {
+          "ticker": "MU",
+          "name": "Micron Technology"
+        },
+        {
+          "ticker": "INTC",
+          "name": "Intel"
+        },
+        {
+          "ticker": "NVDA",
+          "name": "NVIDIA"
+        },
+        {
+          "ticker": "QCOM",
+          "name": "Qualcomm"
+        },
+        {
+          "ticker": "ARM",
+          "name": "Arm Holdings"
+        },
+        {
+          "ticker": "MSFT",
+          "name": "Microsoft"
+        },
+        {
+          "ticker": "ADBE",
+          "name": "Adobe"
+        },
+        {
+          "ticker": "WDAY",
+          "name": "Workday"
+        }
+      ]
+    },
+    "frames": [
+      {
+        "t": "09:30",
+        "quotes": {
+          "MU": 6.22,
+          "INTC": 8.84,
+          "NVDA": 1.31,
+          "QCOM": 3.63,
+          "ARM": 5.1,
+          "MSFT": -0.29,
+          "ADBE": -1.37,
+          "WDAY": -1.92
+        }
+      },
+      {
+        "t": "10:30",
+        "quotes": {
+          "MU": 6.94,
+          "INTC": 6.1,
+          "NVDA": 2.19,
+          "QCOM": 4.45,
+          "ARM": 5.45,
+          "MSFT": -0.45,
+          "ADBE": -1.11,
+          "WDAY": -0.91
+        }
+      },
+      {
+        "t": "11:30",
+        "quotes": {
+          "MU": 7.95,
+          "INTC": 9.09,
+          "NVDA": 2.07,
+          "QCOM": 4.26,
+          "ARM": 5.88,
+          "MSFT": -0.99,
+          "ADBE": -1.33,
+          "WDAY": -2.67
+        }
+      },
+      {
+        "t": "12:30",
+        "quotes": {
+          "MU": 7.76,
+          "INTC": 9.91,
+          "NVDA": 2.61,
+          "QCOM": 4.23,
+          "ARM": 6.14,
+          "MSFT": -0.08,
+          "ADBE": -1.22,
+          "WDAY": -2.58
+        }
+      },
+      {
+        "t": "13:30",
+        "quotes": {
+          "MU": 8.73,
+          "INTC": 10.86,
+          "NVDA": 2.64,
+          "QCOM": 5.94,
+          "ARM": 2.7,
+          "MSFT": 0.21,
+          "ADBE": -0.84,
+          "WDAY": -2.77
+        }
+      },
+      {
+        "t": "14:30",
+        "quotes": {
+          "MU": 9.76,
+          "INTC": 11.65,
+          "NVDA": 2.71,
+          "QCOM": 7.57,
+          "ARM": 2.12,
+          "MSFT": -0.34,
+          "ADBE": -0.04,
+          "WDAY": -2.37
+        }
+      },
+      {
+        "t": "15:30",
+        "quotes": {
+          "MU": 9.49,
+          "INTC": 10.88,
+          "NVDA": 2.54,
+          "QCOM": 6.39,
+          "ARM": 4.28,
+          "MSFT": -0.23,
+          "ADBE": -0.49,
+          "WDAY": -3.57
+        }
+      },
+      {
+        "t": "16:00",
+        "quotes": {
+          "MU": 8.7,
+          "INTC": 10.64,
+          "NVDA": 2.95,
+          "QCOM": 6.17,
+          "ARM": 4.91,
+          "MSFT": 0.13,
+          "ADBE": -0.57,
+          "WDAY": -4.02
+        }
+      }
+    ]
+  },
+  "2026-09-18": {
+    "meta": {
+      "event": "QUADRUPLE WITCHING",
+      "tradeDate": "2026-09-18",
+      "sector": "Tech (나스닥 상장 대형 기술주)",
+      "timezone": "America/New_York",
+      "interval": "1h",
+      "chgPct": "전일 종가 대비 등락률(%) = (가격 / prevClose - 1) * 100",
+      "source": "Yahoo Finance chart API (scripts/build_demo_data.py)",
+      "tickers": [
+        {
+          "ticker": "MU",
+          "name": "Micron Technology"
+        },
+        {
+          "ticker": "INTC",
+          "name": "Intel"
+        },
+        {
+          "ticker": "NVDA",
+          "name": "NVIDIA"
+        },
+        {
+          "ticker": "QCOM",
+          "name": "Qualcomm"
+        },
+        {
+          "ticker": "ARM",
+          "name": "Arm Holdings"
+        },
+        {
+          "ticker": "MSFT",
+          "name": "Microsoft"
+        },
+        {
+          "ticker": "ADBE",
+          "name": "Adobe"
+        },
+        {
+          "ticker": "WDAY",
+          "name": "Workday"
+        }
+      ]
+    },
+    "frames": [
+      {
+        "t": "09:30",
+        "quotes": {
+          "MU": 0.74,
+          "INTC": 0.92,
+          "NVDA": 0.0,
+          "QCOM": 1.39,
+          "ARM": 1.65,
+          "MSFT": 0.04,
+          "ADBE": -0.43,
+          "WDAY": 0.02
+        }
+      },
+      {
+        "t": "10:30",
+        "quotes": {
+          "MU": 1.77,
+          "INTC": -0.81,
+          "NVDA": 0.08,
+          "QCOM": -2.98,
+          "ARM": 0.62,
+          "MSFT": -1.07,
+          "ADBE": -1.33,
+          "WDAY": -2.37
+        }
+      },
+      {
+        "t": "11:30",
+        "quotes": {
+          "MU": 1.34,
+          "INTC": -1.31,
+          "NVDA": 0.23,
+          "QCOM": -4.71,
+          "ARM": 0.91,
+          "MSFT": -0.76,
+          "ADBE": -1.03,
+          "WDAY": -1.72
+        }
+      },
+      {
+        "t": "12:30",
+        "quotes": {
+          "MU": 1.25,
+          "INTC": -1.94,
+          "NVDA": 0.09,
+          "QCOM": -6.06,
+          "ARM": 0.72,
+          "MSFT": -0.85,
+          "ADBE": -1.68,
+          "WDAY": -2.4
+        }
+      },
+      {
+        "t": "13:30",
+        "quotes": {
+          "MU": 2.02,
+          "INTC": -1.69,
+          "NVDA": 0.3,
+          "QCOM": -5.57,
+          "ARM": 1.19,
+          "MSFT": -0.71,
+          "ADBE": -1.19,
+          "WDAY": -2.24
+        }
+      },
+      {
+        "t": "14:30",
+        "quotes": {
+          "MU": 2.78,
+          "INTC": -1.96,
+          "NVDA": 0.02,
+          "QCOM": -5.51,
+          "ARM": 1.48,
+          "MSFT": -0.5,
+          "ADBE": -1.1,
+          "WDAY": -1.89
+        }
+      },
+      {
+        "t": "15:30",
+        "quotes": {
+          "MU": 3.01,
+          "INTC": -1.26,
+          "NVDA": 0.06,
+          "QCOM": -5.6,
+          "ARM": 1.59,
+          "MSFT": -0.52,
+          "ADBE": -1.42,
+          "WDAY": -2.18
+        }
+      },
+      {
+        "t": "16:00",
+        "quotes": {
+          "MU": 3.92,
+          "INTC": -0.18,
+          "NVDA": 1.34,
+          "QCOM": -5.82,
+          "ARM": 4.04,
+          "MSFT": -0.8,
+          "ADBE": -1.48,
+          "WDAY": -2.71
+        }
+      }
+    ]
+  }
+}

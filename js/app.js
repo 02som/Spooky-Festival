@@ -3,17 +3,41 @@
 
 const $ = id => document.getElementById(id);
 
-const response = await fetch(
-  './data/quad_witching_2026-03-20_tech_frames.json'
-);
+const response = await fetch('./data/scenarios.json');
 
 if (!response.ok) {
   throw new Error('Failed to load market data');
 }
 
-const { meta, frames } = await response.json();
+const scenarios = await response.json();
+const dates = Object.keys(scenarios).sort();
+const requested = new URLSearchParams(location.search).get('date');
+const date = dates.includes(requested) ? requested : dates[0];
+const {meta, frames} = scenarios[date];
+// June 19 is a US market holiday in 2026; expiration session moves to June 18.
+const witchDays = new Set(['2026-03-20','2026-06-18','2026-09-18','2026-12-18']);
+const witchDay = witchDays.has(date);
+const controls = document.createElement('div');
+controls.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;color:var(--text-primary)';
+const dateSelect = document.createElement('select');
+dateSelect.setAttribute('aria-label','Trading date');
+dateSelect.style.cssText = 'background:var(--surface);color:var(--text-primary);border:1px solid var(--border);padding:8px;border-radius:6px';
+for (const d of dates) dateSelect.add(new Option(d,d));
+dateSelect.value = date;
+dateSelect.onchange = () => { const url = new URL(location.href); url.searchParams.set('date',dateSelect.value); location.href=url.href; };
+const dayLabel = document.createElement('strong');
+dayLabel.textContent = witchDay ? 'QUADRUPLE WITCHING DAY' : 'NORMAL TRADING DAY';
+dayLabel.style.color = witchDay ? '#9D7BFF' : '#A0A3B1';
+controls.append('TRADING DATE',dateSelect,dayLabel);
+document.body.prepend(controls);
 
 const FRAME_SECONDS = 5;
+const BITE_TIMING = {
+    chase: 1.4,
+    bite: 1.7,
+    freeze: 2.6,
+    transform: 4.2
+};
 const BITE_THRESHOLD = -3;
 const DURATION = frames.length * FRAME_SECONDS;
 const css = getComputedStyle(document.documentElement);
@@ -79,15 +103,29 @@ const runners = meta.tickers.map(({ticker,name}, index) => {
   hint.className = 'hint';
   button.append(quote,sprite,hint);
   button.addEventListener('click', () => {
-    selected = ticker;
-    $('detail').hidden = false;
-    renderDetail();
+    openInspect(ticker);
   });
   track.append(button);
   return {ticker,name,index,button,quote,sprite,hint};
 });
 let playing = false, selected = null, elapsed = 0, currentFrame = -1, previousTime;
 let bite, history, fighters;
+const INSPECT_SPEED = .15;
+function openInspect(ticker) {
+  selected = ticker;
+  $('detail').hidden = false;
+  track.classList.add('inspecting');
+  render(); renderDetail();
+  $('close').focus({preventScroll:true});
+}
+function closeInspect() {
+  const previous = fighters.find(f => f.ticker === selected);
+  selected = null;
+  $('detail').hidden = true;
+  track.classList.remove('inspecting');
+  render();
+  previous?.button.focus({preventScroll:true});
+}
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const ease = value => {
   const t = clamp(value,0,1);
@@ -97,26 +135,20 @@ function getBoss(quotes) {
   return Object.keys(quotes).reduce((boss,ticker) =>
     quotes[ticker] < (boss === null ? 0 : quotes[boss]) ? ticker : boss, null);
 }
+function runSpeed(f) {
+    const strength = Math.abs(f.value);
+    return 0.35 + 0.65 * (1 - Math.exp(-strength / 1.5));
+}
 function formation() {
-    const ordered = [
-        ...fighters.filter(f => f.state === 'safe'),
-        ...fighters.filter(f =>
-            ['human', 'neutral'].includes(f.state)
-        ),
-        ...fighters.filter(f => f.state === 'boss'),
-        ...fighters.filter(f =>
-            ['zombie', 'cursed'].includes(f.state)
-        )
-    ];
-
-    const start = 0.08;
-    const end = 0.92;
-    const spacing = (end - start) /
-        Math.max(1, ordered.length - 1);
-
-    ordered.forEach((f, i) => {
-        f.targetX = start + i * spacing;
-        f.targetY = i % 2 === 0 ? 0.73 : 0.83;
+    const survivors = fighters.filter(f => f.value >= 0)
+        .sort((a,b) => b.value - a.value || a.index - b.index);
+    const infected = fighters.filter(f => f.value < 0)
+        .sort((a,b) => a.value - b.value || a.index - b.index);
+    const ordered = [...survivors, ...infected];
+    const spacing = .84 / Math.max(1, ordered.length - 1);
+    ordered.forEach((f,i) => {
+        f.targetX = .08 + i * spacing;
+        f.targetY = i % 2 === 0 ? .73 : .83;
     });
 }
 function updateFrame(index) {
@@ -129,10 +161,15 @@ function updateFrame(index) {
     if (fell) prior.cursed = true;
     f.canBeBitten = fell && prior.last < 1;
     if (f.value < 0) prior.hasFallen = true;
-    if (f.value > 0 && prior.hasFallen && !prior.vaccinated) {
+    if (index > 0 && f.value > 0 && prior.hasFallen && !prior.vaccinated) {
       prior.vaccinated = true;
       f.recoveredAt = index * FRAME_SECONDS;
+      f.rescueX = f.x;
+      f.rescueY = f.y;
+      f.rescueFrom = ['boss','cursed','zombie'].includes(f.state) ? f.state : 'zombie';
+      prior.cursed = false;
     }
+    if (f.value < 0) prior.vaccinated = false;
     f.curseAt = index > 0 && f.value < 0 && prior.last >= 0 ? index * FRAME_SECONDS : -Infinity;
     prior.last = f.value;
     f.state =
@@ -198,12 +235,13 @@ function reset() {
   fighters.forEach(f => {f.x = f.targetX; f.y = f.targetY;});
 }
 function phaseAt(age) {
-  if (age < 0 || age >= 3.45) return 'run';
-  if (age < .95) return 'lunge';
-  if (age < 1.22) return 'bite';
-  if (age < 2.08) return 'freeze';
+  if (age < 0 || age >= BITE_TIMING.transform) return 'run';
+  if (age < BITE_TIMING.chase) return 'lunge';
+  if (age < BITE_TIMING.bite) return 'bite';
+  if (age < BITE_TIMING.freeze) return 'freeze';
   return 'transform';
 }
+
 function fit(canvas) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (canvas.width !== w || canvas.height !== h) {
@@ -215,7 +253,7 @@ function fit(canvas) {
 function drawStreet() {
   const [ctx,w,h] = fit(street);
   const sky = ctx.createLinearGradient(0,0,0,h);
-  sky.addColorStop(0,'#19122c'); sky.addColorStop(1,'#542d4f');
+  sky.addColorStop(0,witchDay?'#19122c':'#171b28'); sky.addColorStop(1,witchDay?'#542d4f':'#303446');
   ctx.fillStyle = sky; ctx.fillRect(0,0,w,h);
   ctx.fillStyle = '#e3a582'; ctx.beginPath(); ctx.arc(w*.79,h*.20,35,0,Math.PI*2); ctx.fill();
   for (let layer = 0; layer < 2; layer++) {
@@ -240,9 +278,9 @@ function drawStreet() {
   ctx.fillStyle = '#7b5b69';
   for (let x = -110 + elapsed * 185 % 110; x < w; x += 110) ctx.fillRect(x,h*.87,44,3);
   ctx.fillStyle = '#37293d'; ctx.fillRect(0,h*.94,w,3);
-  if (elapsed < 1.45 || fighters.some(f => elapsed - f.curseAt < 1.45)) {
-    const x = w * (1.03 - (elapsed % FRAME_SECONDS) * .53);
-    const y = h * .29;
+  if (witchDay) for (let i=0;i<4;i++) {
+    const x = w + 60 - ((elapsed * 85 + i * (w+120)/4) % (w+120));
+    const y = h * (.12 + i%2 * .12);
     ctx.fillStyle = '#c283ff';
     ctx.fillRect(x-25,y+6,60,3);
     ctx.fillStyle = '#140d23';
@@ -253,7 +291,42 @@ function drawStreet() {
   }
 }
 
-function drawSprite(f, frozen, attack, infection) {
+function rescuePose(f) {
+  const a = elapsed - f.recoveredAt;
+  if (a < 0 || a >= 4.5) return null;
+  const x0 = f.rescueX, y0 = f.rescueY;
+  const endX = .08 + fighters.filter(g => g !== f && g.recoveredAt === f.recoveredAt && g.index < f.index).length * .12;
+  const endY = .73;
+  const lift = ease((a-2)/.5), travel = ease((a-2.5)/.7), drop = ease((a-3.2)/.6);
+  const x = x0 + (endX-x0)*travel;
+  const y = y0 + (.42-y0)*lift + (endY-.42)*drop;
+  const hx = a < .8 ? x0 + (1.13-x0)*(1-ease(a/.8)) : a > 3.8 ? endX-(endX+.15)*ease((a-3.8)/.7) : x;
+  const hy = a > 3.8 ? .16-.25*ease((a-3.8)/.7) : Math.max(.08,y-.30);
+  return {a,x,y,hx,hy,endX,endY,heal:ease((a-1.2)/.8)};
+}
+function drawRescue(f,r,w,h) {
+  const ctx = street.getContext('2d');
+  const x=r.hx*w,y=r.hy*h;
+  ctx.save();
+  if (r.a >= .8 && r.a < 1.2) {
+    ctx.strokeStyle='#55D9F3'; ctx.setLineDash([4,5]); ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x,y+18);ctx.lineTo(r.x*w,r.y*h-45);ctx.stroke();ctx.setLineDash([]);
+  }
+  if (r.a >= 1.2 && r.a < 2) {
+    ctx.strokeStyle='#55D9F3';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(r.x*w,r.y*h-40,18+30*r.heal,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<8;i++){const t=i*Math.PI/4+elapsed*2;const px=r.x*w+Math.cos(t)*36,py=r.y*h-40+Math.sin(t)*36;ctx.fillStyle='#55D9F3';ctx.fillRect(px-4,py-1,8,2);ctx.fillRect(px-1,py-4,2,8);}
+  }
+  if(r.a>=2 && r.a<3.8){ctx.strokeStyle='#c4dbe3';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+19);ctx.lineTo(r.x*w,r.y*h-75);ctx.stroke();}
+  ctx.translate(x,y);
+  ctx.fillStyle='#55D9F3';ctx.fillRect(-32,-10,55,25);ctx.fillRect(23,-4,28,6);ctx.fillRect(45,-16,6,18);
+  ctx.fillStyle='#152532';ctx.fillRect(-27,-6,17,12);ctx.fillRect(-6,-6,9,12);
+  ctx.fillStyle='#fff';ctx.fillRect(11,-5,4,14);ctx.fillRect(6,0,14,4);
+  ctx.fillStyle='#a0a3b1';ctx.fillRect(-2,-20,4,10);const rotor=12+38*Math.abs(Math.sin(elapsed*55));ctx.fillRect(-rotor,-22,rotor*2,3);
+  ctx.fillRect(-24,15,3,7);ctx.fillRect(17,15,3,7);ctx.fillRect(-30,22,55,3);
+  ctx.restore();
+}
+function drawSprite(f, frozen, attack, infection, rescue) {
     const ctx = f.sprite.getContext('2d');
     const w = f.sprite.width;
     const h = f.sprite.height;
@@ -261,11 +334,11 @@ function drawSprite(f, frozen, attack, infection) {
     ctx.clearRect(0, 0, w, h);
     ctx.imageSmoothingEnabled = false;
 
-    const stride = elapsed * 22 + f.index * 2;
+    const stride = f.runPhase ?? 0;
 
     const bob = frozen
         ? 0
-        : Math.abs(Math.sin(stride)) * 7;
+        : Math.abs(Math.sin(stride)) * (3 + 4 * runSpeed(f));
 
     const sway = frozen
         ? 0
@@ -312,7 +385,10 @@ function drawSprite(f, frozen, attack, infection) {
     }
 
     // 인간에서 좀비로 점진적 변환
-    if (
+    if (rescue) {
+        drawCharacter(f.rescueFrom, 1 - rescue.heal);
+        drawCharacter(f.state, rescue.heal);
+    } else if (
         f.state === 'zombie' ||
         f.state === 'cursed' ||
         f.state === 'boss'
@@ -326,6 +402,18 @@ function drawSprite(f, frozen, attack, infection) {
     }
 
     ctx.restore();
+    if (witchDay && history.get(f.ticker)?.cursed && f.value < 0 && !rescue && infection > .5) {
+        ctx.save();
+        ctx.strokeStyle = '#9D7BFF';
+        ctx.shadowColor = '#9D7BFF'; ctx.shadowBlur = 8;
+        ctx.globalAlpha = .65;
+        for(let i=0;i<7;i++) {
+            const a = elapsed*2+i*Math.PI*2/7;
+            const x = w/2+Math.cos(a)*45, y = h/2+Math.sin(a)*48;
+            ctx.strokeRect(x,y,3,3);
+        }
+        ctx.restore();
+    }
 }
 
 function render(dt = 0) {
@@ -333,21 +421,23 @@ function render(dt = 0) {
   const phase = phaseAt(age);
   const victim = fighters.find(f => f.ticker === bite?.victim);
   const boss = fighters.find(f => f.ticker === bite?.attacker);
-  const recovery = fighters.some(f => elapsed - f.recoveredAt < 1.4);
+  const recovery = fighters.some(f => rescuePose(f) !== null);
   const curse = fighters.some(f => elapsed - f.curseAt < 1.45);
   $('announcement').textContent = phase === 'bite' ? 'BITE · '+victim.ticker :
     phase === 'freeze' ? victim.ticker+' · FALLING BEHIND' :
     phase === 'transform' ? victim.ticker+' · TURNING' :
-    curse ? 'THE WITCHES CAST A CURSE' : recovery ? 'VACCINE · BACK IN THE GREEN' : '';
+    curse ? (witchDay ? 'THE WITCHES CAST A CURSE' : 'NEW INFECTION') : recovery ? 'VACCINE · BACK IN THE GREEN' : '';
   drawStreet();
   const w = track.clientWidth, h = track.clientHeight;
   fighters.forEach(f => {
-    const blend = 1 - Math.exp(-dt * 3.5);
+    const speed = runSpeed(f);
+    f.runPhase = (f.runPhase ?? 0) + dt * (8 + 20 * speed);
+    const blend = 1 - Math.exp(-dt * (1.5 + 3 * speed));
     f.x += (f.targetX - f.x) * blend;
     f.y += (f.targetY - f.y) * blend;
     // The camera follows the pack. Runners advance left in world space
     // while their visible spacing changes with pace and formation.
-    const strideOffset = Math.sin(elapsed * 2.8 + f.index) * .015;
+    const strideOffset = Math.sin(f.runPhase * .15 + f.index) * .009 * speed;
     const cameraLead = Math.sin(elapsed * .95) * .025;
     let x = f.x + strideOffset - cameraLead;
     if (f.value < 0) {
@@ -363,45 +453,100 @@ function render(dt = 0) {
       );
 
       const gap = f.state === 'boss' ? .09 : .13;
-      x -= Math.min(.11, Math.max(0, x - nearest - gap)) * chase;
+      x -= Math.min(.035, Math.max(0, x - nearest - gap)) * chase * speed;
     }
     let y = f.y;
+
     const isVictim = f === victim && phase !== 'run';
-    const fallBack = clamp((age-.95) * .19,0,.40);
-    const victimX = bite ? Math.min(.94,bite.startX + fallBack) : 0;
-    const conversion = ease((age-2.08)/1.37);
+
+    const conversion = ease(
+        (age - BITE_TIMING.freeze) /
+        (BITE_TIMING.transform - BITE_TIMING.freeze)
+    );
+
+    const victimX = bite
+        ? Math.min(
+            .94,
+            bite.startX +
+            clamp(
+                (age - BITE_TIMING.chase) * .12,
+                0,
+                .25
+            )
+        )
+        : 0;
+    // 보스의 추격 및 물림
     if (f === boss && phase !== 'run') {
-      const contactX = Math.min(.945,victimX + 54/w);
-      const lunge = ease(age/.95) * (1-ease((age-1.22)/.65));
-      x += (contactX - x) * lunge;
-      y += (bite.startY - y) * lunge;
+        const contactX = Math.min(
+            .945,
+            victimX + 54 / w
+        );
+        const approach = ease(
+            age / BITE_TIMING.chase
+        );
+        const retreat = ease(
+            (age - BITE_TIMING.bite) / .8
+        );
+
+        const lunge = approach * (1 - retreat);
+
+        x += (contactX - x) * lunge;
+        y += (bite.startY - y) * lunge;
     }
+    // 물린 인간의 정지 및 좀비화
     if (isVictim) {
-      x = victimX + (x-victimX)*conversion;
-      y = bite.startY + (y-bite.startY)*conversion;
+        x = victimX + (x - victimX) * conversion;
+        y = bite.startY + (y - bite.startY) * conversion;
     }
-    const recovered = elapsed-f.recoveredAt < 1.4;
-    if (recovered) x -= Math.sin(clamp((elapsed-f.recoveredAt)/1.4,0,1)*Math.PI)*.07;
+    const rescue = rescuePose(f);
+    const recovered = !!rescue;
+    if (rescue) {
+      if (rescue.a < 3.8) { x = rescue.x; y = rescue.y; }
+      else { x = rescue.endX + (x-rescue.endX)*ease((rescue.a-3.8)/.7); y = rescue.endY+(y-rescue.endY)*ease((rescue.a-3.8)/.7); }
+      drawRescue(f,rescue,w,h);
+    }
     f.button.style.left = (clamp(x,.055,.95)*w)+'px';
     f.button.style.top = (y*h)+'px';
     const infection = isVictim ? conversion : Number(f.value < 0);
-    f.button.className = 'runner '+(isVictim && infection < .58 ? 'human' : f.state);
+    f.button.className = 'runner '+(rescue && rescue.heal < .5 ? f.rescueFrom : isVictim && infection < .58 ? 'human' : f.state);
+    f.button.classList.toggle(
+      'bitten',
+      isVictim && phase === 'bite'
+    );
+    f.button.classList.toggle(
+      'turning',
+      isVictim && phase === 'transform'
+    );
     f.button.setAttribute('aria-pressed',String(selected === f.ticker));
+    f.button.classList.toggle('inspect-selected', selected === f.ticker);
     f.quote.innerHTML = `
       <span class="ticker">${f.ticker}</span>
       <span class="change">${percent(f.value)}</span>
     `;
     f.hint.textContent = isVictim && (phase === 'bite' || phase === 'freeze') ? 'BITTEN' :
       isVictim && phase === 'transform' ? 'TURNING' :
-      recovered ? '✚ VACCINE' : f.state === 'boss' ? 'BOSS' : '';
-    f.button.style.zIndex = isVictim ? 3 : f.state === 'boss' ? 2 : 1;
-    drawSprite(f,isVictim && (phase === 'bite' || phase === 'freeze'),f === boss && phase === 'bite',infection);
+      recovered ? (rescue.a < 1.2 ? '✚ VACCINE' : rescue.a < 2 ? 'RECOVERING' : rescue.a < 3.8 ? 'AIRLIFT' : 'RESCUED!') : f.state === 'boss' ? 'BOSS' : '';
+    f.button.style.zIndex = recovered ? 4 : isVictim ? 3 : f.state === 'boss' ? 2 : 1;
+    drawSprite(f,(recovered && rescue.a < 3.8) || (isVictim && (phase === 'bite' || phase === 'freeze')),f === boss && phase === 'bite',infection,rescue);
   });
 }
 function renderDetail() {
   if (!selected || $('detail').hidden) return;
   const f = fighters.find(entry => entry.ticker === selected);
-  $('company').textContent = f.name+' · '+f.ticker;
+  $('company').textContent = f.ticker;
+  $('inspectName').textContent = f.name;
+  $('inspectStatus').textContent = f.state.toUpperCase();
+  $('detail').style.setProperty('--target-color', colors[f.state]);
+  const observed = frames.slice(0,currentFrame+1).map(frame => frame.quotes[selected]);
+  $('inspectRange').textContent = percent(Math.min(...observed)) + ' / ' + percent(Math.max(...observed));
+  $('inspectRelated').textContent = fighters.filter(g => g !== f).map(g => g.ticker + ' ' + percent(g.value)).join(' · ');
+  const events = [];
+  for(let i=1;i<=currentFrame;i++) {
+    const prev=frames[i-1].quotes[selected], next=frames[i].quotes[selected];
+    if(prev>=0 && next<0) events.push(frames[i].t+' · '+(witchDay?'CURSED':'INFECTED'));
+    if(next>0 && prev<=0 && frames.slice(0,i).some(frame=>frame.quotes[selected]<0)) events.push(frames[i].t+' · RECOVERY');
+  }
+  $('inspectLog').textContent = events.join(' / ') || 'No transitions observed';
   $('last').textContent = percent(f.value)+' at '+frames[currentFrame].t+' ET';
   const [ctx,w,h] = fit($('chart'));
   ctx.clearRect(0,0,w,h);
@@ -428,7 +573,7 @@ function setPlaying(value) {
 }
 function tick(now) {
   if (playing) {
-    const dt = previousTime === undefined ? 0 : Math.min(.05,(now-previousTime)/1000);
+    const dt = previousTime === undefined ? 0 : Math.min(.05,(now-previousTime)/1000) * (selected ? INSPECT_SPEED : 1);
     previousTime = now;
     elapsed = Math.min(DURATION,elapsed+dt);
     const index = Math.min(frames.length-1,Math.floor(elapsed/FRAME_SECONDS));
@@ -456,7 +601,8 @@ $('play').addEventListener('click', () => {
   if (elapsed >= DURATION) reset();
   setPlaying(!playing);
 });
-$('close').addEventListener('click', () => {$('detail').hidden=true;selected=null;render();});
+$('close').addEventListener('click', closeInspect);
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && selected) closeInspect(); });
 window.addEventListener('resize', () => {render();renderDetail();});
 reset();
 render();
