@@ -3,33 +3,83 @@
 
 const $ = id => document.getElementById(id);
 
-const response = await fetch('./data/scenarios.json');
 
-if (!response.ok) {
-  throw new Error('Failed to load market data');
+const API = 'http://127.0.0.1:8000';
+const params = new URLSearchParams(location.search);
+const mode = ['custom','live'].includes(params.get('mode')) ? params.get('mode') : 'historical';
+const liveMode = mode === 'live';
+const modeSelect = $('dataMode'), dateSelect = $('dataDate'), sectorSelect = $('dataSector');
+const status = $('dataStatus'), load = $('loadData');
+const apiGroups = {tech:'Mega Cap Tech',semiconductors:'Semiconductors',software:'Software',banks:'Banks',energy:'Energy'};
+const todayET = new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+$('customDate').max = todayET;
+let scenarios = {}, dates = [], localError = '';
+async function json(url) {
+  const res = await fetch(url, {signal: AbortSignal.timeout(60000)});
+  if (!res.ok) {
+    const body = await res.json().catch(()=>({}));
+    throw new Error(typeof body.detail === 'string' ? body.detail : `HTTP ${res.status}`);
+  }
+  return res.json();
 }
-
-const scenarios = await response.json();
-const dates = Object.keys(scenarios).sort();
-const requested = new URLSearchParams(location.search).get('date');
-const date = dates.includes(requested) ? requested : dates[0];
-const {meta, frames} = scenarios[date];
-// June 19 is a US market holiday in 2026; expiration session moves to June 18.
+try {
+  scenarios = await json('./data/scenarios.json');
+  dates = Object.keys(scenarios).sort();
+} catch(e) { localError = e.message; }
+function fill(select, entries, preferred) {
+  select.replaceChildren(...entries.map(([v,label])=>new Option(label,v)));
+  if(entries.some(([v])=>v===preferred)) select.value=preferred;
+}
+function fillLocalGroups(preferred) {
+  fill(sectorSelect,Object.keys(scenarios[dateSelect.value] || {}).map(s=>[s,s]),preferred);
+}
+function configure(m, preferredDate, preferredSector) {
+  modeSelect.value=m;
+  dateSelect.hidden=m!=='historical';
+  $('customDate').hidden=m!=='custom';
+  if(m!=='historical') {
+    $('customDate').value=preferredDate || dates[0] || todayET;
+    fill(sectorSelect,Object.entries(apiGroups),preferredSector);
+  } else {
+    fill(dateSelect,dates.map(d=>[d,d]),preferredDate);
+    fillLocalGroups(preferredSector);
+  }
+}
+configure(mode,params.get('date'),params.get('sector'));
+modeSelect.onchange=()=>configure(modeSelect.value,modeSelect.value==='custom'?dateSelect.value:$('customDate').value,sectorSelect.value);
+dateSelect.onchange=()=>fillLocalGroups(sectorSelect.value);
+$('dataForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const m=modeSelect.value;
+  const d=m==='live'?todayET:m==='custom'?$('customDate').value:dateSelect.value;
+  if(!d || !sectorSelect.value) {status.textContent='Select a valid date and stock group.';return;}
+  const url=new URL(location.href);
+  url.searchParams.set('mode',m);url.searchParams.set('date',d);url.searchParams.set('sector',sectorSelect.value);
+  location.href=url.href;
+});
+let date=liveMode?todayET:mode==='custom'?$('customDate').value:dateSelect.value;
+const sector=sectorSelect.value;
 const witchDays = new Set(['2026-03-20','2026-06-18','2026-09-18','2026-12-18']);
-const witchDay = witchDays.has(date);
-const controls = document.createElement('div');
-controls.style.cssText = 'display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;color:var(--text-primary)';
-const dateSelect = document.createElement('select');
-dateSelect.setAttribute('aria-label','Trading date');
-dateSelect.style.cssText = 'background:var(--surface);color:var(--text-primary);border:1px solid var(--border);padding:8px;border-radius:6px';
-for (const d of dates) dateSelect.add(new Option(d,d));
-dateSelect.value = date;
-dateSelect.onchange = () => { const url = new URL(location.href); url.searchParams.set('date',dateSelect.value); location.href=url.href; };
-const dayLabel = document.createElement('strong');
-dayLabel.textContent = witchDay ? 'QUADRUPLE WITCHING DAY' : 'NORMAL TRADING DAY';
-dayLabel.style.color = witchDay ? '#9D7BFF' : '#A0A3B1';
-controls.append('TRADING DATE',dateSelect,dayLabel);
-document.body.prepend(controls);
+let witchDay=witchDays.has(date);
+$('dayLabel').textContent=witchDay?'QUADRUPLE WITCHING DAY':'NORMAL TRADING DAY';
+$('dayLabel').className=witchDay?'cursed':'';
+let dataset;
+load.disabled=true;
+status.textContent=mode==='custom'?'Fetching Alpaca market data…':'Loading historical replay…';
+try {
+  dataset=liveMode?await json(`${API}/api/live?${new URLSearchParams({sector})}`):mode==='custom'?await json(`${API}/api/replay?${new URLSearchParams({trading_date:date,sector})}`):scenarios[date]?.[sector];
+  if(!dataset?.meta?.tickers?.length || !dataset?.frames?.length) throw new Error(localError || 'No market data available');
+  if(!dataset.frames.every(f=>dataset.meta.tickers.every(t=>Number.isFinite(f.quotes?.[t.ticker])))) throw new Error('Incomplete stock quotes');
+  if(liveMode){date=dataset.meta.date;witchDay=witchDays.has(date);$('dayLabel').textContent=witchDay?'QUADRUPLE WITCHING DAY':'NORMAL TRADING DAY';$('dayLabel').className=witchDay?'cursed':'';}
+  status.textContent=`${mode!=='historical'?'Alpaca API':'Bundled dataset'} · ${date} · ${dataset.frames.length} observations`;
+  $('dataFooter').textContent=`${liveMode?'Live market':mode==='custom'?'Custom replay':'Historical replay'} · ${dataset.frames.length} observations · Change vs. previous close · Source: ${dataset.meta.source || 'Bundled historical dataset'}`;
+} catch(e) {
+  status.textContent=`Unable to load replay: ${e.message}. ${mode!=='historical'?'Check FastAPI on port 8000 or choose Historical Replay.':'Check data/scenarios.json.'}`;
+  status.classList.add('load-error');
+  for(const id of ['play','restart','timeline']) $(id).disabled=true;
+  throw e;
+} finally {load.disabled=false;}
+const {meta,frames}=dataset;
 
 const FRAME_SECONDS = 5;
 const BITE_TIMING = {
@@ -39,7 +89,7 @@ const BITE_TIMING = {
     transform: 4.2
 };
 const BITE_THRESHOLD = -3;
-const DURATION = frames.length * FRAME_SECONDS;
+let DURATION = frames.length * FRAME_SECONDS;
 const css = getComputedStyle(document.documentElement);
 
 const colors = {
@@ -153,24 +203,25 @@ function formation() {
 }
 function updateFrame(index) {
   const {quotes,t} = frames[index];
+  const eventTime = liveMode ? elapsed : index * FRAME_SECONDS;
   const boss = getBoss(quotes);
   fighters.forEach(f => {
     const prior = history.get(f.ticker);
     f.value = quotes[f.ticker];
     const fell = index > 0 && f.value < 0 && prior.last >= 0;
-    if (fell) prior.cursed = true;
+    if (fell) prior.cursed = witchDay;
     f.canBeBitten = fell && prior.last < 1;
     if (f.value < 0) prior.hasFallen = true;
     if (index > 0 && f.value > 0 && prior.hasFallen && !prior.vaccinated) {
       prior.vaccinated = true;
-      f.recoveredAt = index * FRAME_SECONDS;
+      f.recoveredAt = eventTime;
       f.rescueX = f.x;
       f.rescueY = f.y;
       f.rescueFrom = ['boss','cursed','zombie'].includes(f.state) ? f.state : 'zombie';
       prior.cursed = false;
     }
     if (f.value < 0) prior.vaccinated = false;
-    f.curseAt = index > 0 && f.value < 0 && prior.last >= 0 ? index * FRAME_SECONDS : -Infinity;
+    f.curseAt = index > 0 && f.value < 0 && prior.last >= 0 ? eventTime : -Infinity;
     prior.last = f.value;
     f.state =
       f.ticker === boss ? 'boss' :
@@ -182,9 +233,9 @@ function updateFrame(index) {
   });
   formation();
   const attacker = fighters.find(f => f.ticker === boss);
-  const victim = fighters.find(f => f.canBeBitten && f.state === 'cursed');
-  if (!bite && attacker?.value <= BITE_THRESHOLD && victim) {
-    bite = {attacker:attacker.ticker,victim:victim.ticker,start:index * FRAME_SECONDS,
+  const victim = fighters.find(f => f.canBeBitten && ['cursed','zombie'].includes(f.state));
+  if ((!bite || eventTime - bite.start >= BITE_TIMING.transform) && attacker?.value <= BITE_THRESHOLD && victim) {
+    bite = {attacker:attacker.ticker,victim:victim.ticker,start:eventTime,
       startX:victim.x,startY:victim.y};
   }
   currentFrame = index;
@@ -553,7 +604,7 @@ function renderDetail() {
   const values = frames.map(frame => frame.quotes[selected]);
   const max = Math.max(.1,...values), min = Math.min(-.1,...values);
   const y = v => 10+(max-v)/(max-min)*(h-30);
-  const x = i => 8+i*(w-16)/(frames.length-1);
+  const x = i => 8+i*(w-16)/Math.max(1,frames.length-1);
   ctx.strokeStyle = '#705b7e';ctx.beginPath();ctx.moveTo(8,y(0));ctx.lineTo(w-8,y(0));ctx.stroke();
   ctx.strokeStyle = ctx.fillStyle = colors[f.state];
   ctx.setLineDash([3,5]); ctx.lineWidth = 2;
@@ -569,17 +620,17 @@ function renderDetail() {
 function setPlaying(value) {
   playing = value;
   previousTime = undefined;
-  $('play').textContent = value ? '⏸ Pause' : '▶ Play';
+  $('play').textContent = value ? '⏸ Pause' : liveMode ? '▶ Resume' : '▶ Play';
 }
 function tick(now) {
   if (playing) {
     const dt = previousTime === undefined ? 0 : Math.min(.05,(now-previousTime)/1000) * (selected ? INSPECT_SPEED : 1);
     previousTime = now;
-    elapsed = Math.min(DURATION,elapsed+dt);
+    elapsed = liveMode ? elapsed+dt : Math.min(DURATION,elapsed+dt);
     const index = Math.min(frames.length-1,Math.floor(elapsed/FRAME_SECONDS));
-    if (index !== currentFrame) updateFrame(index);
+    if (!liveMode && index !== currentFrame) updateFrame(index);
     render(dt);
-    if (elapsed >= DURATION) setPlaying(false);
+    if (!liveMode && elapsed >= DURATION) setPlaying(false);
   }
   requestAnimationFrame(tick);
 }
@@ -598,7 +649,7 @@ $('timeline').addEventListener('input', event => {
 });
 $('restart').addEventListener('click', () => {setPlaying(false);reset();render();});
 $('play').addEventListener('click', () => {
-  if (elapsed >= DURATION) reset();
+  if (!liveMode && elapsed >= DURATION) reset();
   setPlaying(!playing);
 });
 $('close').addEventListener('click', closeInspect);
@@ -607,3 +658,40 @@ window.addEventListener('resize', () => {render();renderDetail();});
 reset();
 render();
 requestAnimationFrame(tick);
+
+
+if (liveMode) {
+  $('timeline').hidden = true;
+  $('restart').hidden = true;
+  setPlaying(true);
+  function liveStatus(data) {
+    status.classList.remove('load-error');
+    $('frameCount').textContent = data.market_open ? 'LIVE MARKET' : 'MARKET CLOSED';
+    status.textContent = `${data.meta.source} · Session ${data.meta.date} · Latest bar ${data.frames[0].t} ET · ${data.market_open ? 'LIVE MARKET' : 'MARKET CLOSED'} · Refresh every 60s`;
+    $('dataFooter').textContent = 'Live market · Latest completed IEX minute bars (timestamps may differ by stock) · Change vs. previous close';
+  }
+  liveStatus(dataset);
+  async function refreshLive() {
+    try {
+      const data = await json(`${API}/api/live?${new URLSearchParams({sector})}`);
+      const next = data.frames[0];
+      if (!next || !meta.tickers.every(t=>Number.isFinite(next.quotes?.[t.ticker]))) throw new Error('Incomplete live quotes');
+      if(data.meta.date !== date) {location.reload();return;}
+      const last = frames.at(-1);
+      if(next.timestamp !== last.timestamp || JSON.stringify(next.quotes)!==JSON.stringify(last.quotes)) {
+        frames.push(next);
+        DURATION=frames.length*FRAME_SECONDS;
+        
+        updateFrame(frames.length-1);
+        $('timeline').max=frames.length-1;
+        $('timeline').value=frames.length-1;
+
+      }
+      liveStatus(data);
+    } catch(e) {
+      status.classList.add('load-error');
+      status.textContent=`Live refresh failed: ${e.message}. Keeping last data; retrying in 60s.`;
+    } finally {setTimeout(refreshLive,60000);}
+  }
+  setTimeout(refreshLive,60000);
+}

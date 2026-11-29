@@ -20,11 +20,19 @@
                  alt="Spooky Festival">
             <div>
                 <h1>SPOOKY FESTIVAL</h1>
-                <div class="subtitle">MARKET OF THE UNDEAD</div>
+                <div class="subtitle">Market of the Undead</div>
             </div>
         </div>
       </header>
 
+<form id="dataForm" class="data-form">
+<label>DATA MODE<select id="dataMode"><option value="historical">Historical Replay</option><option value="custom">Custom Replay · Alpaca</option><option value="live">Live Market</option></select></label>
+<label>TRADING DATE<select id="dataDate"></select><input id="customDate" type="date" hidden></label>
+<label>STOCK GROUP<select id="dataSector"></select></label>
+<button id="loadData" type="submit">Load replay</button>
+<strong id="dayLabel"></strong>
+<p id="dataStatus" role="status" aria-live="polite"></p>
+</form>
 <section class="market-stats">
     <div class="stat-card">
         <div class="stat-label">MARKET TIME</div>
@@ -92,7 +100,7 @@
 
 
         <footer>
-            <p>Historical replay · 8 recorded observations · Change vs. previous close · Source: supplied Yahoo Finance dataset</p>
+            <p id="dataFooter">Market replay · Change vs. previous close</p>
         </footer>
     </main>
 
