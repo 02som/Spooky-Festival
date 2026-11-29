@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "event": "QUADRUPLE WITCHING",
+    "tradeDate": "2026-03-20",
+    "sector": "Tech (나스닥 상장 대형 기술주)",
+    "timezone": "America/New_York",
+    "interval": "1h",
+    "chgPct": "전일 종가 대비 등락률(%) = (가격 / prevClose - 1) * 100",
+    "source": "Yahoo Finance chart API (scripts/build_demo_data.py)",
+    "tickers": [
+      {
+        "ticker": "MU",
+        "name": "Micron Technology",
+        "prevClose": 444.27
+      },
+      {
+        "ticker": "INTC",
+        "name": "Intel",
+        "prevClose": 46.18
+      },
+      {
+        "ticker": "NVDA",
+        "name": "NVIDIA",
+        "prevClose": 178.56
+      },
+      {
+        "ticker": "QCOM",
+        "name": "Qualcomm",
+        "prevClose": 131.28
+      },
+      {
+        "ticker": "ARM",
+        "name": "Arm Holdings",
+        "prevClose": 129.82
+      },
+      {
+        "ticker": "MSFT",
+        "name": "Microsoft",
+        "prevClose": 389.02
+      },
+      {
+        "ticker": "ADBE",
+        "name": "Adobe",
+        "prevClose": 245.99
+      },
+      {
+        "ticker": "WDAY",
+        "name": "Workday",
+        "prevClose": 133.38
+      }
+    ]
+  },
+  "frames": [
+    {"t": "09:30", "quotes": {"MU": -0.08, "INTC": 1.67, "NVDA": -0.31, "QCOM": 0.02, "ARM": 5.45, "MSFT": -0.57, "ADBE": -1.3, "WDAY": -1.02}},
+    {"t": "10:30", "quotes": {"MU": -3.09, "INTC": -2.6, "NVDA": -1.58, "QCOM": 0.57, "ARM": 2.85, "MSFT": -0.86, "ADBE": 0.74, "WDAY": 1.3}},
+    {"t": "11:30", "quotes": {"MU": -3.13, "INTC": -1.88, "NVDA": -1.6, "QCOM": 0.06, "ARM": 3.6, "MSFT": -1.44, "ADBE": 0.32, "WDAY": 1.48}},
+    {"t": "12:30", "quotes": {"MU": -3.11, "INTC": -2.14, "NVDA": -1.44, "QCOM": -0.32, "ARM": 4.14, "MSFT": -1.14, "ADBE": 0.61, "WDAY": 2.32}},
+    {"t": "13:30", "quotes": {"MU": -4.8, "INTC": -3.52, "NVDA": -1.95, "QCOM": -0.92, "ARM": 3.28, "MSFT": -1.45, "ADBE": 0.78, "WDAY": 2.05}},
+    {"t": "14:30", "quotes": {"MU": -5.51, "INTC": -4.36, "NVDA": -2.41, "QCOM": -0.83, "ARM": 2.52, "MSFT": -1.69, "ADBE": 0.46, "WDAY": 2.07}},
+    {"t": "15:30", "quotes": {"MU": -6.35, "INTC": -5.22, "NVDA": -3.43, "QCOM": -0.72, "ARM": 1.91, "MSFT": -1.78, "ADBE": 1.06, "WDAY": 2.08}},
+    {"t": "16:00", "quotes": {"MU": -4.81, "INTC": -5.0, "NVDA": -3.28, "QCOM": -1.05, "ARM": 1.95, "MSFT": -1.84, "ADBE": 0.88, "WDAY": 1.93}}
+  ]
+}

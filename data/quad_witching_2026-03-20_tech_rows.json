@@ -1,0 +1,119 @@
+{
+  "meta": {
+    "event": "QUADRUPLE WITCHING",
+    "tradeDate": "2026-03-20",
+    "sector": "Tech (나스닥 상장 대형 기술주)",
+    "timezone": "America/New_York",
+    "interval": "1h",
+    "chgPct": "전일 종가 대비 등락률(%) = (가격 / prevClose - 1) * 100",
+    "source": "Yahoo Finance chart API (scripts/build_demo_data.py)",
+    "tickers": [
+      {
+        "ticker": "MU",
+        "name": "Micron Technology",
+        "prevClose": 444.27
+      },
+      {
+        "ticker": "INTC",
+        "name": "Intel",
+        "prevClose": 46.18
+      },
+      {
+        "ticker": "NVDA",
+        "name": "NVIDIA",
+        "prevClose": 178.56
+      },
+      {
+        "ticker": "QCOM",
+        "name": "Qualcomm",
+        "prevClose": 131.28
+      },
+      {
+        "ticker": "ARM",
+        "name": "Arm Holdings",
+        "prevClose": 129.82
+      },
+      {
+        "ticker": "MSFT",
+        "name": "Microsoft",
+        "prevClose": 389.02
+      },
+      {
+        "ticker": "ADBE",
+        "name": "Adobe",
+        "prevClose": 245.99
+      },
+      {
+        "ticker": "WDAY",
+        "name": "Workday",
+        "prevClose": 133.38
+      }
+    ]
+  },
+  "rows": [
+    {"t": "09:30", "ticker": "MU", "chgPct": -0.08},
+    {"t": "09:30", "ticker": "INTC", "chgPct": 1.67},
+    {"t": "09:30", "ticker": "NVDA", "chgPct": -0.31},
+    {"t": "09:30", "ticker": "QCOM", "chgPct": 0.02},
+    {"t": "09:30", "ticker": "ARM", "chgPct": 5.45},
+    {"t": "09:30", "ticker": "MSFT", "chgPct": -0.57},
+    {"t": "09:30", "ticker": "ADBE", "chgPct": -1.3},
+    {"t": "09:30", "ticker": "WDAY", "chgPct": -1.02},
+    {"t": "10:30", "ticker": "MU", "chgPct": -3.09},
+    {"t": "10:30", "ticker": "INTC", "chgPct": -2.6},
+    {"t": "10:30", "ticker": "NVDA", "chgPct": -1.58},
+    {"t": "10:30", "ticker": "QCOM", "chgPct": 0.57},
+    {"t": "10:30", "ticker": "ARM", "chgPct": 2.85},
+    {"t": "10:30", "ticker": "MSFT", "chgPct": -0.86},
+    {"t": "10:30", "ticker": "ADBE", "chgPct": 0.74},
+    {"t": "10:30", "ticker": "WDAY", "chgPct": 1.3},
+    {"t": "11:30", "ticker": "MU", "chgPct": -3.13},
+    {"t": "11:30", "ticker": "INTC", "chgPct": -1.88},
+    {"t": "11:30", "ticker": "NVDA", "chgPct": -1.6},
+    {"t": "11:30", "ticker": "QCOM", "chgPct": 0.06},
+    {"t": "11:30", "ticker": "ARM", "chgPct": 3.6},
+    {"t": "11:30", "ticker": "MSFT", "chgPct": -1.44},
+    {"t": "11:30", "ticker": "ADBE", "chgPct": 0.32},
+    {"t": "11:30", "ticker": "WDAY", "chgPct": 1.48},
+    {"t": "12:30", "ticker": "MU", "chgPct": -3.11},
+    {"t": "12:30", "ticker": "INTC", "chgPct": -2.14},
+    {"t": "12:30", "ticker": "NVDA", "chgPct": -1.44},
+    {"t": "12:30", "ticker": "QCOM", "chgPct": -0.32},
+    {"t": "12:30", "ticker": "ARM", "chgPct": 4.14},
+    {"t": "12:30", "ticker": "MSFT", "chgPct": -1.14},
+    {"t": "12:30", "ticker": "ADBE", "chgPct": 0.61},
+    {"t": "12:30", "ticker": "WDAY", "chgPct": 2.32},
+    {"t": "13:30", "ticker": "MU", "chgPct": -4.8},
+    {"t": "13:30", "ticker": "INTC", "chgPct": -3.52},
+    {"t": "13:30", "ticker": "NVDA", "chgPct": -1.95},
+    {"t": "13:30", "ticker": "QCOM", "chgPct": -0.92},
+    {"t": "13:30", "ticker": "ARM", "chgPct": 3.28},
+    {"t": "13:30", "ticker": "MSFT", "chgPct": -1.45},
+    {"t": "13:30", "ticker": "ADBE", "chgPct": 0.78},
+    {"t": "13:30", "ticker": "WDAY", "chgPct": 2.05},
+    {"t": "14:30", "ticker": "MU", "chgPct": -5.51},
+    {"t": "14:30", "ticker": "INTC", "chgPct": -4.36},
+    {"t": "14:30", "ticker": "NVDA", "chgPct": -2.41},
+    {"t": "14:30", "ticker": "QCOM", "chgPct": -0.83},
+    {"t": "14:30", "ticker": "ARM", "chgPct": 2.52},
+    {"t": "14:30", "ticker": "MSFT", "chgPct": -1.69},
+    {"t": "14:30", "ticker": "ADBE", "chgPct": 0.46},
+    {"t": "14:30", "ticker": "WDAY", "chgPct": 2.07},
+    {"t": "15:30", "ticker": "MU", "chgPct": -6.35},
+    {"t": "15:30", "ticker": "INTC", "chgPct": -5.22},
+    {"t": "15:30", "ticker": "NVDA", "chgPct": -3.43},
+    {"t": "15:30", "ticker": "QCOM", "chgPct": -0.72},
+    {"t": "15:30", "ticker": "ARM", "chgPct": 1.91},
+    {"t": "15:30", "ticker": "MSFT", "chgPct": -1.78},
+    {"t": "15:30", "ticker": "ADBE", "chgPct": 1.06},
+    {"t": "15:30", "ticker": "WDAY", "chgPct": 2.08},
+    {"t": "16:00", "ticker": "MU", "chgPct": -4.81},
+    {"t": "16:00", "ticker": "INTC", "chgPct": -5.0},
+    {"t": "16:00", "ticker": "NVDA", "chgPct": -3.28},
+    {"t": "16:00", "ticker": "QCOM", "chgPct": -1.05},
+    {"t": "16:00", "ticker": "ARM", "chgPct": 1.95},
+    {"t": "16:00", "ticker": "MSFT", "chgPct": -1.84},
+    {"t": "16:00", "ticker": "ADBE", "chgPct": 0.88},
+    {"t": "16:00", "ticker": "WDAY", "chgPct": 1.93}
+  ]
+}

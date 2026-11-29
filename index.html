@@ -1,0 +1,95 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Spooky Festival · Market of the Undead</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+
+<body>
+    <main>
+        <header class="navbar">
+          <div class="brand">
+              <div class="brand-icon">☠</div>
+              <div>
+                  <h1>SPOOKY FESTIVAL</h1>
+                  <div class="subtitle">MARKET OF THE UNDEAD</div>
+              </div>
+          </div>
+
+          <div class="event">
+              QUADRUPLE WITCHING · WALL STREET
+          </div>
+      </header>
+
+<section class="market-stats">
+    <div class="stat-card">
+        <div class="stat-label">MARKET TIME</div>
+        <output class="stat-value" id="clock">--:--</output>
+        <div class="stat-description">Eastern Time</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">HUMANS</div>
+        <output class="stat-value human" id="humanCount">00</output>
+        <div class="stat-description" id="humanDescription"></div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">INFECTED</div>
+        <output class="stat-value zombie" id="infectedCount">00</output>
+        <div class="stat-description" id="infectedDescription"></div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">BOSS</div>
+        <output class="stat-value boss" id="bossCount">00</output>
+        <div class="stat-description" id="bossDescription"></div>
+    </div>
+</section>
+
+        <div class="scene">
+            <div class="flash" id="announcement" aria-hidden="true"></div>
+            <div class="scroller">
+                <div class="track" id="track">
+                    <canvas id="street" aria-hidden="true"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="play" type="button">▶ Play</button>
+            <button id="restart" type="button">↺ Restart</button>
+            <input class="timeline" id="timeline" type="range"
+                min="0" step="1" value="0"
+                aria-label="Market replay time">
+            <span id="frameCount"></span>
+        </div>
+
+        <div class="legend">
+            <span class="safe">● Safe ≥ +1%</span>
+            <span class="human">● Survivor</span>
+            <span class="zombie">● Zombie &lt; 0%</span>
+            <span class="boss">● Boss · largest loss</span>
+            <span class="cursed">● Witch curse</span>
+        </div>
+
+        <section class="detail" id="detail" hidden>
+            <button id="close" type="button">Close</button>
+            <strong id="company"></strong>
+            <p id="last"></p>
+            <canvas id="chart" role="img"
+                aria-label="Observed intraday percentage changes">
+            </canvas>
+        </section>
+
+        <footer>
+            <p>Historical replay · 8 recorded observations · Change vs. previous close · Source: supplied Yahoo Finance dataset</p>
+        </footer>
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>

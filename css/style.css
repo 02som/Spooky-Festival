@@ -1,0 +1,415 @@
+
+:root {
+    /* Brand */
+    --brand: #FF9E18;
+    --brand-hover: #FFB854;
+    --brand-active: #D98208;
+
+    /* UI */
+    --bg: #0D0D12;
+    --surface: #15151D;
+    --surface-detail: #1D1E28;
+    --surface-hover: #272935;
+    --border: #333542;
+    --disabled: #626575;
+    --text-secondary: #A0A3B1;
+    --text-primary: #F4F4F6;
+
+    /* Character states */
+    --boss: #FF1744;
+    --zombie: #A36B7C;
+    --neutral: #6395FF;
+    --human: #C4ED65;
+    --safe: #00D68F;
+
+    /* World & effects */
+    --curse: #9D7BFF;
+    --world: #30283F;
+    --vaccine: #55D9F3;
+    --environment: #B9A78D;
+}
+
+/* =========================
+   Base layout
+========================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font: 15px system-ui;
+}
+
+main {
+    max-width: 1440px;
+    padding: 24px 20px;
+    margin: auto;
+}
+
+header,
+footer,
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+/* =========================
+   Header
+========================= */
+
+header {
+    background: var(--surface);
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 24px;
+}
+
+.event,
+.time,
+.legend {
+    font: 700 13px monospace;
+    letter-spacing: .08em;
+}
+
+.event {
+    color: var(--brand);
+}
+
+h1 {
+    font: 800 clamp(24px, 4vw, 42px)/1.1 monospace;
+    color: var(--brand);
+    margin: 8px 0;
+}
+
+.time {
+    line-height: 1.8;
+    color: var(--text-secondary);
+}
+
+/* =========================
+   Main scene
+========================= */
+
+.scene {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--world);
+}
+
+.track {
+    position: relative;
+    min-width: 680px;
+    height: clamp(330px, 50vw, 490px);
+}
+
+.scroller {
+    overflow-x: auto;
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* =========================
+   Characters
+========================= */
+
+.runner {
+    position: absolute;
+    z-index: 1;
+    transform: translate(-50%, -100%);
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.runner canvas {
+    width: 80px;
+    height: 80px;
+    image-rendering: pixelated;
+}
+
+.runner.boss canvas {
+    width: 120px;
+    height: 120px;
+}
+
+.quote {
+    padding: 6px 10px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid currentColor;
+    white-space: nowrap;
+    font: 700 12px monospace;
+}
+
+.hint {
+    position: absolute;
+    bottom: -19px;
+    white-space: nowrap;
+    font: 700 11px monospace;
+    text-shadow: 1px 1px #000;
+}
+
+/* Character state colors */
+
+.human {
+    color: var(--human);
+}
+
+.safe {
+    color: var(--safe);
+}
+
+.neutral {
+    color: var(--neutral);
+}
+
+.zombie {
+    color: var(--zombie);
+}
+
+.boss {
+    color: var(--boss);
+}
+
+.cursed {
+    color: var(--curse);
+}
+
+/* =========================
+   Playback controls
+========================= */
+
+.controls {
+    padding: 16px 0;
+}
+
+.controls button,
+.detail button {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+    transition: background .15s;
+}
+
+.controls button:hover,
+.detail button:hover {
+    background: var(--surface-hover);
+}
+
+.controls button:first-child {
+    background: var(--brand);
+    color: var(--bg);
+    border-color: var(--brand);
+    font-weight: 800;
+}
+
+.controls button:first-child:hover {
+    background: var(--brand-hover);
+}
+
+.controls button:first-child:active {
+    background: var(--brand-active);
+}
+
+.timeline {
+    flex: 1;
+    min-width: 90px;
+    accent-color: var(--brand);
+}
+
+#frameCount {
+    color: var(--text-secondary);
+    font-family: monospace;
+}
+
+/* =========================
+   Legend
+========================= */
+
+.legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+}
+
+/* =========================
+   Stock detail panel
+========================= */
+
+.detail {
+    margin: 12px 0;
+    background: var(--surface-detail);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+}
+
+.detail canvas {
+    height: 100px;
+}
+
+.detail p {
+    margin: 5px 0;
+    color: var(--text-secondary);
+}
+
+.detail button {
+    float: right;
+}
+
+/* =========================
+   Event effects
+========================= */
+
+.flash {
+    position: absolute;
+    top: 14px;
+    left: 16px;
+    color: var(--curse);
+    pointer-events: none;
+    font: 700 13px monospace;
+    z-index: 2;
+}
+
+/* =========================
+   Footer
+========================= */
+
+footer {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* =========================
+   Navigation
+========================= */
+
+.navbar {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    background: var(--surface);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.brand-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    background: var(--brand);
+    color: var(--bg);
+    border-radius: 6px;
+    font-size: 32px;
+}
+
+.brand h1 {
+    font-size: clamp(18px, 3vw, 28px);
+    letter-spacing: 1px;
+    margin: 0 0 4px;
+}
+
+.subtitle {
+    font-size: 10px;
+    letter-spacing: .2em;
+    color: var(--text-secondary);
+}
+
+/* =========================
+   Market statistics
+========================= */
+
+.market-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+}
+
+.stat-label {
+    font: 700 11px monospace;
+    letter-spacing: .08em;
+    color: var(--text-secondary);
+}
+
+.stat-value {
+    display: block;
+    margin: 6px 0 4px;
+    font: 700 28px monospace;
+    letter-spacing: -1px;
+}
+
+.stat-description {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+@media (max-width: 768px) {
+    .market-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+.runner.human   { color: var(--human); }
+.runner.safe    { color: var(--safe); }
+.runner.neutral { color: var(--neutral); }
+.runner.zombie  { color: var(--zombie); }
+.runner.boss    { color: var(--boss); }
+.runner.cursed  { color: var(--curse); }
+
+.quote {
+    min-width: 86px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg);
+}
+
+.quote .ticker {
+    color: var(--text-primary);
+    font-size: 12px;
+}
+
+.quote .change {
+    font-size: 14px;
+    font-weight: 700;
+}
