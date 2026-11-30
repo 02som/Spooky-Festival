@@ -1,100 +1,210 @@
-# Spooky Festival — 데모 시장 데이터
+# 🧟 Spooky Festival: Market of the Undead
 
-요청받은 세 가지(네 마녀의 날 후보 날짜, 종목 리스트, 프론트 연결용 샘플 JSON)를 정리한 폴더입니다.
-모든 숫자는 실제 시세이고, 지어내거나 보간한 값은 없습니다.
+> **It's Quadruple Witching Day on Wall Street. The market opens. Who turns first?**
 
-## 요약
+A Halloween-themed stock market visualization that transforms financial data into a zombie chase.
 
-| 항목 | 결정 |
-|------|------|
-| 데모 날짜 | **2026-03-20 (금)**, 2026년 첫 네 마녀의 날 |
-| 그날 시장 | S&P 500 −1.51%, 나스닥 −2.01%로 6개월 최저 ([Reuters](https://www.reuters.com/business/wall-st-futures-slip-iran-war-rages-investors-dial-down-rate-cut-bets-2026-03-20/)) |
-| 업종 | Tech (나스닥 상장 대형 기술주) |
-| 종목 8개 | MU, INTC, NVDA, QCOM, ARM, MSFT, ADBE, WDAY |
-| 데이터 | 종목당 8개 시점(09:30, 10:30 … 15:30, 16:00)의 전일 종가 대비 등락률 |
+Built for **Kiroween 2026 — Costume Contest**.
 
-## 파일
+## 🎃 Overview
 
-| 파일 | 내용 | 누가 쓰나 |
-|------|------|-----------|
-| `quad_witching_2026-03-20_tech_rows.json` | 시간 / 티커 / 등락률 64줄. 요청하신 형식 그대로 | 프론트, 상태 로직 테스트 |
-| `quad_witching_2026-03-20_tech_frames.json` | 같은 숫자를 시각별로 묶은 8프레임. 재생에 편한 모양 | 프론트 (재생 UI) |
-| `candidates_2026.json` | 2026년 네 마녀의 날 3일 × 9개 업종 × 89종목 스캔 결과 | 날짜·종목을 바꾸고 싶을 때 |
-| `raw/2026-03-20/` | Yahoo에서 받은 원본 응답 | 재생성·검증용 (프론트는 안 씀) |
-| `../scripts/build_demo_data.py` | 위 파일들을 만드는 스크립트 | 데이터 담당 |
+Financial dashboards usually represent market movements through numbers, charts, and colors. What if stocks were characters trying to survive a zombie outbreak instead?
 
-`rows`와 `frames`는 같은 스크립트가 한 번에 만들기 때문에 숫자가 항상 같습니다. 둘 중 편한 쪽 하나만 쓰면 됩니다.
+**Spooky Festival: Market of the Undead** visualizes the relative performance of stocks within a selected market group through an animated survival scenario.
 
-## JSON 형식
+Falling stocks become zombies, the worst-performing stock becomes the boss, and recovering stocks receive a chance to become human again.
 
-```json
-// rows
-{ "t": "10:30", "ticker": "MU", "chgPct": -3.09 }
+The horror theme is not just decoration — it is part of the data visualization itself.
 
-// frames
-{ "t": "10:30", "quotes": { "MU": -3.09, "INTC": -2.6, "ADBE": 0.74 } }
+## 🧬 Market Survival Rules
+
+Each character represents a stock, and its behavior reflects its percentage change relative to the previous trading day's closing price.
+
+| Market Condition | Character State |
+|---|---|
+| Strong positive performance (≥ +1%) | Safe |
+| Positive performance | Survivor |
+| No change | Neutral |
+| Negative performance | Zombie |
+| Largest negative return | Boss |
+| Recovery from negative to positive | Vaccine & Rescue |
+
+Character movement speed and position change according to market performance, allowing users to visually compare stocks within the same group.
+
+Infection and recovery animations represent observed price transitions, not actual causal relationships between stocks.
+
+## ✨ Features
+
+### Historical Replay
+
+Explore predefined historical trading sessions and watch market movements unfold as an animated zombie chase.
+
+### Custom Replay
+
+Select a trading date and stock group to retrieve historical market data through the Alpaca API.
+
+### Live Market
+
+- Retrieves the latest available market data.
+- Refreshes stock prices every 60 seconds.
+- Updates character states and formations as market conditions change.
+- Keeps the animated environment running even when the market is closed.
+- Supports pausing and resuming the animation.
+
+### Quadruple Witching Day
+
+Special trading sessions feature a supernatural atmosphere inspired by the financial market event known as Quadruple Witching Day.
+
+Stocks crossing into negative territory may become cursed, accompanied by purple visual effects and flying witches.
+
+### Infection & Recovery
+
+- The boss chases newly infected characters.
+- Infected characters gradually transform into zombies.
+- Recovering stocks receive a vaccine and helicopter rescue.
+- Rescued characters return to the survivor formation.
+
+### Inspect Mode
+
+Select any character to examine its market information while the surrounding animation slows down.
+
+- Stock ticker
+- Percentage change
+- Character status
+- Price change history
+- Observed infection and recovery events
+- Relative performance of other stocks
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | HTML, CSS, JavaScript |
+| Animation | Canvas API, CSS |
+| Backend | Python, FastAPI |
+| Market Data | Alpaca Market Data API — IEX |
+| HTTP Client | HTTPX |
+| Configuration | python-dotenv |
+| Version Control | Git, GitHub |
+
+## ⚙️ System Architecture
+
+```text
+Alpaca Market Data API
+          │
+          ▼
+     FastAPI Backend
+          │
+          ├── Historical Data Processing
+          ├── Percentage Change Calculation
+          └── Live Market Updates
+          │
+          ▼
+    JavaScript Frontend
+          │
+          ├── Character State Management
+          ├── Animation Engine
+          ├── Market Statistics
+          └── Inspect Mode
 ```
 
-| 필드 | 뜻 |
-|------|-----|
-| `t` | 미국 동부 시각 `HH:MM`. 날짜는 `meta.tradeDate` |
-| `ticker` | 종목 코드. 회사명과 전일 종가는 `meta.tickers`에 있음 |
-| `chgPct` | 전일 종가 대비 등락률(%). `(가격 / 전일 종가 − 1) × 100`, 소수 둘째 자리 |
+## 📁 Project Structure
 
-인간·좀비·보스 같은 상태는 파일에 넣지 않았습니다. 기준(−3%, 0%, +1%)이 임시값이라, 상태는 앱의 상태 전환 로직이 `chgPct`에서 계산하는 쪽이 맞습니다.
+```text
+Spooky-Festival/
+├── assets/
+│   └── characters/
+├── backend/
+│   ├── main.py
+│   └── .env
+├── css/
+│   └── style.css
+├── data/
+│   └── scenarios.json
+├── js/
+│   └── app.js
+├── index.html
+├── .gitignore
+└── README.md
+```
 
-## 종목과 장면
+## 🚀 Getting Started
 
-| 티커 | 회사 | 하루 흐름 | 데모 역할 |
-|------|------|-----------|-----------|
-| MU | Micron | −0.08 → 10:30 −3.09 → 15:30 −6.35 → −4.81 | 첫 보스 |
-| INTC | Intel | +1.67 → 10:30 −2.60 → 13:30 −3.52 → −5.00 | 안전 → 좀비 → 보스 |
-| NVDA | NVIDIA | −0.31 → 서서히 하락 → 15:30 −3.43 | 좀비, 막판 보스 |
-| MSFT | Microsoft | −0.57 → −1.84 | 종일 일반 좀비 |
-| QCOM | Qualcomm | +0.02 ~ +0.57 → 12:30 −0.32 → −1.05 | 추격당하는 생존자 → 저주받은 좀비 |
-| ADBE | Adobe | −1.30 → 10:30 +0.74 → +0.88 (15:30에만 +1.06) | 백신 후 0~1% 생존자 |
-| WDAY | Workday | −1.02 → 10:30 +1.30 → +1.93 | 백신 후 안전 |
-| ARM | Arm | +5.45 → +1.95 | 종일 안전 |
+### 1. Clone the repository
 
-| 시각 (미 동부) | 일어나는 일 |
-|----------------|-------------|
-| 09:30 | 개장. ARM·INTC 안전, QCOM 생존자, 나머지 5종목은 얕은 좀비 |
-| 10:30 | MU가 −3% 돌파해 보스. INTC 하락 전환. ADBE·WDAY 플러스 전환(백신) |
-| 12:30 | QCOM이 0%대에서 하락 전환 (저주받은 좀비) |
-| 13:30 | INTC 보스 전환 (−2.14 → −3.52 → −4.36) |
-| 15:30 | NVDA 보스 전환. MU는 −6.35까지 하락 |
-| 16:00 | 마감 |
+```bash
+git clone https://github.com/02som/Spooky-Festival.git
+cd Spooky-Festival
+```
 
-## 후보 날짜
+### 2. Set up the backend
 
-| 날짜 | 그날 시장 | 판단 |
-|------|-----------|------|
-| **2026-03-20 (금)** | 급락 | 채택. 기술주 안에 보스·백신·저주·안전이 모두 있음 |
-| 2026-06-18 (목) | 상승 | 대안. 소프트웨어 바스켓이면 가능 (PLTR·WDAY 보스, ORCL·PANW 백신). 반도체는 14종목이 전부 종일 +1% 이상이라 좀비가 없음 |
-| 2026-09-18 (금) | 보합 | 약함. 소프트웨어는 +1% 생존자가 거의 없고, 반도체는 보스가 QCOM 하나뿐 |
-| 2026-12-18 (금) | 아직 오지 않음 | 지난 뒤 60일 안에 스크립트의 `INTERVAL`을 `5m`으로 바꿔 돌리면 5분 간격으로 받을 수 있음 |
+```bash
+cd backend
+python -m venv .venv
+```
 
-6월은 19일(금)이 준틴스 휴장이라 만기가 18일(목)로 당겨졌습니다. 종목별 수치는 `candidates_2026.json`에 있습니다.
+Activate the virtual environment and install the dependencies.
 
-## 만든 방법과 검증
+```bash
+pip install fastapi uvicorn httpx python-dotenv tzdata
+```
 
-1. **수집** — Yahoo Finance 차트 API에서 종목별 일봉과 1시간봉을 받아 `raw/`에 저장.
-2. **가공** — 전일 종가 대비 등락률로 환산. 09:30은 공식 시가, 16:00은 공식 종가, 그 사이는 1시간봉의 종가.
-3. **검증** — 8종목의 전일 종가·시가·종가를 Nasdaq 공식 일봉과 대조해 소수 둘째 자리까지 일치 확인. 10:30~15:30 값은 Yahoo 한 곳에서만 받을 수 있어 교차검증하지 못함.
-4. **재생성** — 저장소 루트에서 `python scripts/build_demo_data.py build`. 날짜나 종목을 바꾸려면 스크립트 위쪽 `DEMO_*` 값을 고치고 다시 실행. 후보 스캔은 `scan`.
+### 3. Configure environment variables
 
-## 알아둘 점
+Create a `.env` file inside the `backend` directory.
 
-- **시점이 1시간 간격 8개뿐입니다.** Yahoo는 60일이 지난 날짜에 대해 1시간봉만 제공합니다. 재생을 부드럽게 하려면 프론트에서 두 프레임 사이를 보간해 그리면 됩니다.
-- 1시간 사이에 잠깐 −3%를 찍고 돌아온 움직임은 잡히지 않습니다.
-- Yahoo 차트 API는 비공식입니다. 데모용으로는 충분하지만 실서비스에는 유료 시세가 필요합니다.
-- 이전에 공유한 2025-06-20 샘플은 시각 라벨이 최대 1시간 어긋나 있어 삭제했습니다.
+```env
+ALPACA_API_KEY=your_api_key
+ALPACA_SECRET_KEY=your_secret_key
+ALPACA_ENDPOINT=https://paper-api.alpaca.markets/v2
+ALPACA_FEED=iex
+```
 
-### 상태 로직 구현 전에 정할 것
+API credentials must remain private and should never be committed to the repository.
 
-데이터를 보다가 기획서만으로는 답이 안 나오는 경우를 찾았습니다. 해당 종목은 `candidates_2026.json`에 있어 테스트 입력으로 쓸 수 있습니다.
+### 4. Start the backend
 
-- **백신 후 다시 하락했다가 또 플러스가 되면?** INTU(3/20): 10:30 +0.76 → 15:30 −0.22 → 16:00 +0.07. 백신을 하루 한 번만 재생할지 정해야 합니다.
-- **정확히 0.00%는 플러스 전환인가?** CRM(3/20): −0.91 → 0.00 → −0.62. 스크립트의 후보 태그는 0 초과만 백신으로 봤습니다.
-- **저주받은 좀비의 기준.** 후보 태그는 "0% 이상으로 출발한 뒤 처음 하락"으로 잡았습니다.
+```bash
+python -m uvicorn main:app --reload --port 8000
+```
+
+### 5. Start the frontend
+
+Open `index.html` using VS Code Live Server on port 5500.
+
+Historical Replay uses bundled datasets, while Custom Replay and Live Market require the backend and valid Alpaca API credentials.
+
+## 🤖 AI-Assisted Development
+
+This project was developed using an AI-assisted prototyping workflow.
+
+Generative AI was used to support code implementation, debugging, visual asset creation, and documentation. The team defined the project concept, market-to-character rules, interaction design, and overall user experience.
+
+## ⚠️ Limitations
+
+- Market data is based on the Alpaca IEX feed rather than consolidated exchange data.
+- Data availability and update timestamps may vary between stocks.
+- Live Market uses periodic polling rather than tick-by-tick streaming.
+- Infection and recovery are visual metaphors for market movements.
+- The application is an experimental visualization, not a financial analysis or trading tool.
+
+## 🔮 Future Improvements
+
+- Improved market data caching and request efficiency
+- Additional stock groups and market scenarios
+- More detailed character animations and environmental effects
+- Expanded market data coverage
+- Improved mobile responsiveness
+
+## 👥 Team
+
+| Member | Role |
+|---|---|
+| Somin Lee | Project Lead, Planning, Frontend & Integration |
+| Jisu Han | Backend, Data Processing & Deployment |
+| Hyunju Oh | Visual Design & Character Assets |
+
+---
+
 
