@@ -198,7 +198,7 @@ function formation() {
     const spacing = .84 / Math.max(1, ordered.length - 1);
     ordered.forEach((f,i) => {
         f.targetX = .08 + i * spacing;
-        f.targetY = i % 2 === 0 ? .73 : .83;
+        f.targetY = i % 2 === 0 ? .85 : .95;
     });
 }
 function updateFrame(index) {
@@ -301,34 +301,33 @@ function fit(canvas) {
   }
   return [canvas.getContext('2d'),w,h];
 }
+// Load the two independent parallax layers.
+const worldImages = {};
+await Promise.all(['city', 'road'].map(name => new Promise(resolve => {
+  const img = new Image();
+  img.onload = () => { worldImages[name] = img; resolve(); };
+  img.onerror = () => { console.warn(`Missing background: ${name}.png`); resolve(); };
+  img.src = `./assets/backgrounds/${name}.png`;
+})));
+function drawTiled(ctx, img, w, y, height, speed) {
+  if (!img || height <= 0) return;
+  const tileWidth = Math.max(1, Math.round(img.naturalWidth * height / img.naturalHeight));
+  const offset = Math.floor(elapsed * speed) % tileWidth;
+  for (let x = offset - tileWidth; x < w; x += tileWidth) {
+    ctx.drawImage(img, x, y, tileWidth, height);
+  }
+}
 function drawStreet() {
   const [ctx,w,h] = fit(street);
-  const sky = ctx.createLinearGradient(0,0,0,h);
-  sky.addColorStop(0,witchDay?'#19122c':'#171b28'); sky.addColorStop(1,witchDay?'#542d4f':'#303446');
-  ctx.fillStyle = sky; ctx.fillRect(0,0,w,h);
-  ctx.fillStyle = '#e3a582'; ctx.beginPath(); ctx.arc(w*.79,h*.20,35,0,Math.PI*2); ctx.fill();
-  for (let layer = 0; layer < 2; layer++) {
-    const step = layer ? 108 : 74;
-    const shift = elapsed * (layer ? 112 : 39);
-    for (let i = -1; i <= Math.ceil(w / step); i++) {
-      const x = i * step + shift % step;
-      const n = i - Math.floor(shift / step);
-      const height = h * (0.22 + (Math.sin(n * 4.71 + layer) + 1) * 0.105);
-      const y = h * .66 - height;
-      ctx.fillStyle = layer ? '#22172f' : '#352542'; ctx.fillRect(x,y,step-9,height);
-      ctx.fillStyle = layer ? '#98624d' : '#604459';
-      for (let row = y+15; row < h*.59; row += 23) {
-        for (let col = 14; col < step-13; col += 20) {
-          if (Math.sin(n+col+row) > -.12) ctx.fillRect(x+col,row,7,10);
-        }
-      }
-    }
+  const horizon = Math.round(h * .66);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#191922'; ctx.fillRect(0,0,w,h);
+  ctx.fillStyle = '#15151d'; ctx.fillRect(0,horizon,w,h-horizon);
+  drawTiled(ctx, worldImages.city, w, 0, horizon, 15);
+  drawTiled(ctx, worldImages.road, w, horizon, h-horizon, 90);
+  if (witchDay) {
+    ctx.fillStyle = 'rgba(157,123,255,.07)'; ctx.fillRect(0,0,w,horizon);
   }
-  ctx.fillStyle = '#201a2a'; ctx.fillRect(0,h*.66,w,h*.34);
-  ctx.fillStyle = '#56415a'; ctx.fillRect(0,h*.66,w,4);
-  ctx.fillStyle = '#7b5b69';
-  for (let x = -110 + elapsed * 185 % 110; x < w; x += 110) ctx.fillRect(x,h*.87,44,3);
-  ctx.fillStyle = '#37293d'; ctx.fillRect(0,h*.94,w,3);
   if (witchDay) for (let i=0;i<4;i++) {
     const x = w + 60 - ((elapsed * 85 + i * (w+120)/4) % (w+120));
     const y = h * (.12 + i%2 * .12);
@@ -347,7 +346,7 @@ function rescuePose(f) {
   if (a < 0 || a >= 4.5) return null;
   const x0 = f.rescueX, y0 = f.rescueY;
   const endX = .08 + fighters.filter(g => g !== f && g.recoveredAt === f.recoveredAt && g.index < f.index).length * .12;
-  const endY = .73;
+  const endY = .85;
   const lift = ease((a-2)/.5), travel = ease((a-2.5)/.7), drop = ease((a-3.2)/.6);
   const x = x0 + (endX-x0)*travel;
   const y = y0 + (.42-y0)*lift + (endY-.42)*drop;

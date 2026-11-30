@@ -455,7 +455,7 @@ footer {
 .stat-value, #company, #last { font-family: Doto, monospace; font-weight: 900; }
 .track.inspecting #street { filter: blur(3px) brightness(.55); }
 .track.inspecting .runner:not(.inspect-selected) { filter: blur(4px); opacity: .28; pointer-events: none; }
-.track.inspecting .runner.inspect-selected { left: 72% !important; top: 85% !important; z-index: 20 !important; transform: translate(-50%, -100%) scale(2); transform-origin: center bottom; filter: drop-shadow(0 0 10px currentColor); }
+.track.inspecting .runner.inspect-selected { left: 72% !important; top: 95% !important; z-index: 20 !important; transform: translate(-50%, -100%) scale(2); transform-origin: center bottom; filter: drop-shadow(0 0 10px currentColor); }
 .inspect-selected .quote { outline: 1px solid currentColor; }
 .inspect-panel[hidden] { display: none; }
 .inspect-panel { position: absolute; z-index: 30; top: 12px; bottom: 12px; left: 12px; width: min(43%, 390px); margin: 0; overflow: auto; background: #15151df5; border: 1px solid var(--target-color, var(--border)); box-shadow: 0 8px 30px #0008; }
