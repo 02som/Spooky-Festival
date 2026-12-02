@@ -7,6 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Codystar:wght@300;400&family=Doto:wght@100..900&family=Monoton&display=swap" rel="stylesheet">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="./assets/icons/favicon.png">
     <title>Spooky Festival · Market of the Undead</title>
     <link rel="stylesheet" href="./css/style.css">
     <script src="./js/config.js"></script>
@@ -15,16 +16,9 @@
 <body>
     <main>
     <header class="navbar">
-        <div class="brand">
-            <img src="./assets/icons/icon_nb.png"
-                 class="brand-icon"
-                 alt="Spooky Festival">
-            <div>
-                <h1>SPOOKY FESTIVAL</h1>
-                <div class="subtitle">Market of the Undead</div>
-            </div>
-        </div>
-      </header>
+        <div class="brand"><img src="./assets/icons/brand-logo.png" class="brand-logo" alt="Spooky Festival · Market of Undead"></div>
+        <span class="header-tag">MARKET SURVIVAL SIMULATOR</span>
+    </header>
 
 <form id="dataForm" class="data-form">
 <label>DATA MODE<select id="dataMode"><option value="historical">Historical Replay</option><option value="custom">Custom Replay · Alpaca</option><option value="live">Live Market</option></select></label>
@@ -60,6 +54,9 @@
     </div>
 </section>
 
+        <div class="dashboard-grid">
+        <section class="stage-panel" aria-label="Market simulation">
+        <div class="stage-heading"><strong>MARKET STREET</strong><span id="stageMode">REPLAY</span></div>
         <div class="scene">
             <div class="flash" id="announcement" aria-hidden="true"></div>
             <div class="scroller">
@@ -100,6 +97,13 @@
 
 
 
+        </section>
+        <aside class="watchlist" aria-label="Stock watchlist">
+          <div class="watch-heading"><h2>WATCHLIST</h2><span id="watchCount">00 STOCKS</span></div>
+          <div id="watchRows" class="watch-rows"></div>
+          <p class="watch-note">Select a stock to inspect its market history.</p>
+        </aside>
+        </div>
         <footer>
             <p id="dataFooter">Market replay · Change vs. previous close</p>
         </footer>
