@@ -2,9 +2,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Codystar:wght@300;400&family=Doto:wght@100..900&family=Monoton&display=swap" rel="stylesheet">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="./assets/icons/favicon.png">
@@ -65,16 +63,14 @@
                 </div>
             </div>
             <section class="detail inspect-panel" id="detail" aria-label="Stock inspection" hidden>
-                <button id="close" type="button" aria-label="Close inspection">×</button>
-                <div class="inspect-kicker">TARGET IDENTIFIED · 0.15×</div>
-                <strong id="company"></strong>
+                <div class="inspect-top"><span class="inspect-kicker">TARGET IDENTIFIED · 0.15×</span><button id="close" type="button" aria-label="Close inspection">×</button></div>
+                <div class="inspect-identity"><strong id="company"></strong><span id="inspectStatus"></span></div>
                 <p id="inspectName"></p>
-                <span id="inspectStatus"></span>
-                <p id="last"></p>
-                <canvas id="chart" role="img" aria-label="Observed intraday percentage changes"></canvas>
-                <div class="inspect-label">OBSERVED LOW / HIGH</div><p id="inspectRange"></p>
-                <div class="inspect-label">INFECTION LOG</div><p id="inspectLog"></p>
-                <div class="inspect-label">OTHER STOCKS IN SCENARIO</div><p id="inspectRelated"></p>
+                <div class="inspect-price"><strong id="last"></strong><span id="inspectTime"></span></div>
+                <div class="inspect-chart-box"><canvas id="chart" role="img" aria-label="Observed intraday percentage changes"></canvas><p id="inspectChartNote" hidden>Awaiting more observations</p></div>
+                <div class="inspect-metrics"><div><span class="inspect-label">OBSERVED LOW</span><strong id="inspectLow"></strong></div><div><span class="inspect-label">OBSERVED HIGH</span><strong id="inspectHigh"></strong></div></div>
+                <div class="inspect-label">INFECTION LOG</div><div id="inspectLog" class="inspect-log"></div>
+                <div class="inspect-label">RELATED STOCKS</div><div id="inspectRelated" class="inspect-related"></div>
             </section>
         </div>
 

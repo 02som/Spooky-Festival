@@ -654,38 +654,49 @@ function render(dt = 0) {
 function renderDetail() {
   if (!selected || $('detail').hidden) return;
   const f = fighters.find(entry => entry.ticker === selected);
+  const labels = {human:'SURVIVOR',safe:'SAFE',neutral:'NEUTRAL',zombie:'INFECTED',cursed:'CURSED',boss:'BOSS'};
   $('company').textContent = f.ticker;
-  $('inspectName').textContent = f.name;
-  $('inspectStatus').textContent = f.state.toUpperCase();
+  $('inspectName').textContent = f.name || '';
+  $('inspectName').hidden = !f.name || f.name === f.ticker;
+  $('inspectStatus').textContent = labels[f.state];
   $('detail').style.setProperty('--target-color', colors[f.state]);
   const observed = frames.slice(0,currentFrame+1).map(frame => frame.quotes[selected]);
-  $('inspectRange').textContent = percent(Math.min(...observed)) + ' / ' + percent(Math.max(...observed));
-  $('inspectRelated').textContent = fighters.filter(g => g !== f).map(g => g.ticker + ' ' + percent(g.value)).join(' · ');
+  const low = Math.min(...observed), high = Math.max(...observed);
+  for (const [id,value] of [['inspectLow',low],['inspectHigh',high]]) {
+    $(id).textContent = percent(value);
+    $(id).style.color = value < 0 ? colors.zombie : value > 0 ? colors.human : colors.neutral;
+  }
+  $('inspectRelated').replaceChildren(...fighters.filter(g => g !== f).map(g => {
+    const row = document.createElement('div');
+    const ticker = document.createElement('span'); ticker.className = 'related-ticker'; ticker.textContent = g.ticker;
+    const value = document.createElement('span'); value.textContent = percent(g.value); value.style.color = colors[g.state];
+    row.append(ticker,value); return row;
+  }));
   const events = [];
   for(let i=1;i<=currentFrame;i++) {
     const prev=frames[i-1].quotes[selected], next=frames[i].quotes[selected];
     if(prev>=0 && next<0) events.push(frames[i].t+' · '+(witchDay?'CURSED':'INFECTED'));
     if(next>0 && prev<=0 && frames.slice(0,i).some(frame=>frame.quotes[selected]<0)) events.push(frames[i].t+' · RECOVERY');
   }
-  $('inspectLog').textContent = events.join(' / ') || 'No transitions observed';
-  $('last').textContent = percent(f.value)+' at '+frames[currentFrame].t+' ET';
+  $('inspectLog').replaceChildren(...(events.length ? events : ['No transitions observed']).map(event => {
+    const line = document.createElement('div'); line.textContent = event; return line;
+  }));
+  $('last').textContent = percent(f.value);
+  $('inspectTime').textContent = frames[currentFrame].t+' ET';
+  $('inspectChartNote').hidden = observed.length !== 1;
   const [ctx,w,h] = fit($('chart'));
   ctx.clearRect(0,0,w,h);
-  const values = frames.map(frame => frame.quotes[selected]);
-  const max = Math.max(.1,...values), min = Math.min(-.1,...values);
-  const y = v => 10+(max-v)/(max-min)*(h-30);
-  const x = i => 8+i*(w-16)/Math.max(1,frames.length-1);
-  ctx.strokeStyle = '#705b7e';ctx.beginPath();ctx.moveTo(8,y(0));ctx.lineTo(w-8,y(0));ctx.stroke();
-  ctx.strokeStyle = ctx.fillStyle = colors[f.state];
-  ctx.setLineDash([3,5]); ctx.lineWidth = 2;
-  ctx.beginPath();
-  values.slice(0,currentFrame+1).forEach((v,i) => i ? ctx.lineTo(x(i),y(v)) : ctx.moveTo(x(i),y(v)));
-  ctx.stroke(); ctx.setLineDash([]);
-  values.slice(0,currentFrame+1).forEach((v,i) => {
-    ctx.beginPath();ctx.arc(x(i),y(v),i === currentFrame ? 5 : 3,0,Math.PI*2);ctx.fill();
-  });
-  ctx.fillStyle = '#cfbbda'; ctx.font = '11px monospace';
-  ctx.fillText(frames[0].t,8,h-3); ctx.fillText(frames.at(-1).t,w-43,h-3);
+  const max = Math.max(.1,...observed), min = Math.min(-.1,...observed);
+  const y = v => 8+(max-v)/(max-min)*(h-28);
+  const x = i => observed.length === 1 ? w/2 : 8+i*(w-16)/(observed.length-1);
+  ctx.strokeStyle = '#333542'; ctx.setLineDash([4,4]); ctx.beginPath();ctx.moveTo(8,y(0));ctx.lineTo(w-8,y(0));ctx.stroke();
+  ctx.setLineDash([]); ctx.strokeStyle = ctx.fillStyle = colors[f.state]; ctx.lineWidth = 2;
+  ctx.beginPath(); observed.forEach((v,i) => i ? ctx.lineTo(x(i),y(v)) : ctx.moveTo(x(i),y(v))); ctx.stroke();
+  ctx.beginPath();ctx.arc(x(observed.length-1),y(observed.at(-1)),4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle = '#A0A3B1'; ctx.font = '11px "Departure Mono", monospace';
+  ctx.textAlign = observed.length === 1 ? 'center' : 'left'; ctx.fillText(frames[0].t,observed.length === 1 ? w/2 : 8,h-3);
+  if(observed.length > 1) { ctx.textAlign = 'right'; ctx.fillText(frames[currentFrame].t,w-8,h-3); }
+  ctx.textAlign = 'left';
 }
 function setPlaying(value) {
   playing = value;
