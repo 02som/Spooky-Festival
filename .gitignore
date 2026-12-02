@@ -7,3 +7,6 @@
 .venv/
 __pycache__/
 *.pyc
+
+# Cursor agent working files (local only — do not push)
+cursor/

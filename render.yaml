@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: spooky-festival
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: ALPACA_API_KEY
+        sync: false
+      - key: ALPACA_SECRET_KEY
+        sync: false
+      - key: ALPACA_ENDPOINT
+        value: https://paper-api.alpaca.markets/v2
+      - key: ALPACA_FEED
+        value: iex
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: LIVE_CACHE_TTL_SECONDS
+        value: "45"
+      - key: CALENDAR_CACHE_TTL_SECONDS
+        value: "3600"
+      - key: REPLAY_CACHE_TTL_SECONDS
+        value: "300"

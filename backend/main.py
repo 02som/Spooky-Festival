@@ -1,28 +1,85 @@
-import os
+from __future__ import annotations
+
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import httpx
-from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
-
-load_dotenv(Path(__file__).with_name(".env"))
-
-app = FastAPI(title="Spooky Festival API")
-
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5500",
-        "http://localhost:5500"
-    ],
-    allow_credentials=False,
-    allow_methods=["GET"],
-    allow_headers=["*"]
+from alpaca_client import AlpacaClient
+from cache import AsyncTTLCache
+from config import (
+    calendar_cache_ttl_seconds,
+    cors_origins,
+    live_cache_ttl_seconds,
+    replay_cache_ttl_seconds,
+    source_label,
 )
 
-BASE_URL = "https://data.alpaca.markets"
+ROOT = Path(__file__).resolve().parents[1]
+from market_logic import (
+    ET,
+    build_replay_frames,
+    is_market_open,
+    latest_completed_bar,
+    pct_change,
+    previous_closes,
+    regular_session_closes,
+    sessions_with_completed_bars,
+    ticker_meta,
+)
+from sectors import SECTORS
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        app.state.http = client
+        app.state.alpaca = AlpacaClient(client)
+        app.state.cache = AsyncTTLCache()
+        yield
+
+
+app = FastAPI(title="Spooky Festival API", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins(),
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+
+def alpaca(request: Request) -> AlpacaClient:
+    return request.app.state.alpaca
+
+
+def cache(request: Request) -> AsyncTTLCache:
+    return request.app.state.cache
+
+
+async def cached_calendar(
+    request: Request,
+    first: date,
+    last: date,
+) -> dict[date, tuple[datetime, datetime]]:
+    ttl = calendar_cache_ttl_seconds()
+    if ttl <= 0:
+        return await alpaca(request).market_calendar(first, last)
+
+    async def factory():
+        return await alpaca(request).market_calendar(first, last)
+
+    return await cache(request).get_or_set(
+        ("calendar", first.isoformat(), last.isoformat()),
+        ttl,
+        factory,
+    )
 
 
 @app.get("/api/health")
@@ -31,48 +88,8 @@ def health():
 
 
 @app.get("/api/test")
-async def test():
-    key = os.getenv("ALPACA_API_KEY")
-    secret = os.getenv("ALPACA_SECRET_KEY")
-
-    if not key or not secret:
-        raise HTTPException(500, "API keys missing")
-
-    headers = {
-        "APCA-API-KEY-ID": key,
-        "APCA-API-SECRET-KEY": secret
-    }
-
-    async with httpx.AsyncClient(timeout=20) as client:
-        response = await client.get(
-            f"{BASE_URL}/v2/stocks/bars/latest",
-            headers=headers,
-            params={
-                "symbols": "AAPL,NVDA,MSFT",
-                "feed": os.getenv("ALPACA_FEED", "iex")
-            }
-        )
-
-    if response.status_code != 200:
-        raise HTTPException(
-            response.status_code,
-            "Alpaca API request failed"
-        )
-
-    return response.json()
-
-from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo
-
-ET = ZoneInfo("America/New_York")
-
-SECTORS = {
-    "tech": ["AAPL", "MSFT", "GOOGL", "META", "AMZN", "NVDA", "TSLA", "NFLX"],
-    "semiconductors": ["NVDA", "AMD", "INTC", "AVGO", "QCOM", "MU", "ARM", "AMAT"],
-    "software": ["ADBE", "CRM", "ORCL", "WDAY", "NOW", "PLTR", "SNOW", "INTU"],
-    "banks": ["JPM", "BAC", "WFC", "C", "GS", "MS", "USB", "PNC"],
-    "energy": ["XOM", "CVX", "COP", "SLB", "OXY", "EOG", "MPC", "VLO"]
-}
+async def test(request: Request):
+    return await alpaca(request).latest_bars(["AAPL", "NVDA", "MSFT"])
 
 
 @app.get("/api/sectors")
@@ -80,210 +97,191 @@ def get_sectors():
     return SECTORS
 
 
-async def get_bars(symbols, start, end, timeframe):
-    headers = {
-        "APCA-API-KEY-ID": os.getenv("ALPACA_API_KEY", ""),
-        "APCA-API-SECRET-KEY": os.getenv("ALPACA_SECRET_KEY", "")
-    }
-
-    params = {
-        "symbols": ",".join(symbols),
-        "timeframe": timeframe,
-        "start": start.isoformat(),
-        "end": end.isoformat(),
-        "feed": os.getenv("ALPACA_FEED", "iex"),
-        "adjustment": "raw",
-        "limit": 10000
-    }
-
-    result = {}
-
-    async with httpx.AsyncClient(timeout=30) as client:
-        while True:
-            response = await client.get(
-                f"{BASE_URL}/v2/stocks/bars",
-                headers=headers,
-                params=params
-            )
-
-            if response.status_code != 200:
-                raise HTTPException(
-                    response.status_code,
-                    "Alpaca data request failed"
-                )
-
-            data = response.json()
-
-            for symbol, bars in (data.get("bars") or {}).items():
-                result.setdefault(symbol, []).extend(bars)
-
-            token = data.get("next_page_token")
-
-            if not token:
-                break
-
-            params["page_token"] = token
-
-    return result
-
-
-async def market_calendar(first, last):
-    endpoint = os.getenv("ALPACA_ENDPOINT", "https://paper-api.alpaca.markets/v2").rstrip("/")
-    if not endpoint.endswith("/v2"):
-        endpoint += "/v2"
-    headers = {"APCA-API-KEY-ID": os.getenv("ALPACA_API_KEY", ""),
-               "APCA-API-SECRET-KEY": os.getenv("ALPACA_SECRET_KEY", "")}
-    async with httpx.AsyncClient(timeout=20) as client:
-        response = await client.get(endpoint + "/calendar", headers=headers,
-                                    params={"start": first.isoformat(), "end": last.isoformat()})
-    if response.status_code != 200:
-        raise HTTPException(502, "Alpaca calendar request failed")
-    result = {}
-    for row in response.json():
-        day = date.fromisoformat(row["date"])
-        result[day] = tuple(datetime.fromisoformat(f"{day}T{row[k]}").replace(tzinfo=ET) for k in ("open", "close"))
-    return result
-
-
 @app.get("/api/replay")
-async def replay(trading_date: date, sector: str = "tech"):
-
+async def replay(
+    request: Request,
+    trading_date: date,
+    sector: str = "tech",
+):
     if sector not in SECTORS:
         raise HTTPException(400, "Invalid sector")
 
-    symbols = SECTORS[sector]
+    ttl = replay_cache_ttl_seconds()
 
-    start = datetime.combine(
-        trading_date,
-        datetime.min.time(),
-        tzinfo=ET
+    async def factory():
+        return await _build_replay(request, trading_date, sector)
+
+    if ttl <= 0:
+        return await factory()
+
+    return await cache(request).get_or_set(
+        ("replay", trading_date.isoformat(), sector),
+        ttl,
+        factory,
     )
 
-    calendar = await market_calendar(trading_date, trading_date)
+
+async def _build_replay(request: Request, trading_date: date, sector: str) -> dict:
+    symbols = SECTORS[sector]
+    client = alpaca(request)
+    start = datetime.combine(trading_date, datetime.min.time(), tzinfo=ET)
+
+    calendar = await cached_calendar(request, trading_date, trading_date)
     if trading_date not in calendar:
         raise HTTPException(404, "Market closed on this date")
+
     opening, closing = calendar[trading_date]
-    end = start + timedelta(days=1)
 
-    daily = await get_bars(
-        symbols,
-        start - timedelta(days=14),
-        start,
-        "1Day"
+    # Daily + intraday in parallel — biggest replay latency win.
+    daily, intraday = await asyncio.gather(
+        client.get_bars(symbols, start - timedelta(days=14), opening, "1Day"),
+        client.get_bars(symbols, start, start + timedelta(days=1), "1Min"),
     )
 
-    intraday = await get_bars(
-        symbols,
-        start,
-        end,
-        "1Min"
-    )
+    closes = previous_closes(symbols, daily, trading_date)
+    if len(closes) != len(symbols):
+        missing = [symbol for symbol in symbols if symbol not in closes]
+        raise HTTPException(422, "Missing previous close data: " + ", ".join(missing))
 
-    previous_close = {}
-
-    for symbol in symbols:
-        bars = [b for b in daily.get(symbol, [])
-                if datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET).date() < trading_date]
-
-        if bars:
-            previous_close[symbol] = bars[-1]["c"]
-
-    if len(previous_close) != len(symbols):
-        raise HTTPException(422, "Missing previous close data")
-
-    observations = {}
-
-    for symbol in symbols:
-        for bar in intraday.get(symbol, []):
-            timestamp = datetime.fromisoformat(
-                bar["t"].replace("Z", "+00:00")
-            ).astimezone(ET)
-
-            if not opening <= timestamp < closing:
-                continue
-
-            observations.setdefault(timestamp, {})[symbol] = bar["c"]
-
-    latest = {}
-    frames = []
-    last_sample = None
-
-    for timestamp in sorted(observations):
-        latest.update(observations[timestamp])
-
-        if len(latest) != len(symbols):
-            continue
-
-        if last_sample is not None:
-            if timestamp - last_sample < timedelta(hours=1):
-                continue
-
-        quotes = {
-            symbol: round(
-                (latest[symbol] / previous_close[symbol] - 1) * 100,
-                2
-            )
-            for symbol in symbols
-        }
-
-        frames.append({
-            "t": timestamp.strftime("%H:%M"),
-            "quotes": quotes
-        })
-
-        last_sample = timestamp
-
+    observations = regular_session_closes(symbols, intraday, opening, closing)
+    frames = build_replay_frames(symbols, observations, closes)
     if not frames:
-        raise HTTPException(
-            404,
-            "No market data for this date"
-        )
+        raise HTTPException(404, "No market data for this date")
 
     return {
         "meta": {
             "date": trading_date.isoformat(),
             "sector": sector,
-            "source": "Alpaca " + os.getenv("ALPACA_FEED", "iex").upper(),
-            "tickers": [
-                {"ticker": symbol, "name": symbol}
-                for symbol in symbols
-            ]
+            "source": source_label(),
+            "tickers": ticker_meta(symbols),
         },
-        "frames": frames
+        "frames": frames,
     }
 
+
 @app.get("/api/live")
-async def live(sector: str = "tech"):
+async def live(request: Request, sector: str = "tech"):
     if sector not in SECTORS:
         raise HTTPException(400, "Invalid sector")
+
+    ttl = live_cache_ttl_seconds()
+
+    async def factory():
+        return await _build_live(request, sector)
+
+    if ttl <= 0:
+        return await factory()
+
+    return await cache(request).get_or_set(("live", sector), ttl, factory)
+
+
+async def _build_live(request: Request, sector: str) -> dict:
+    symbols = SECTORS[sector]
+    client = alpaca(request)
     now = datetime.now(ET)
-    start = datetime.combine(now.date(), datetime.min.time(), tzinfo=ET)
-    calendar = await market_calendar(now.date() - timedelta(days=7), now.date())
-    # Find the latest session with actual regular-session observations.
-    bars = await get_bars(SECTORS[sector], start - timedelta(days=7), now, "1Min")
-    sessions = set()
-    for rows in bars.values():
-        for b in rows:
-            t = datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
-            if t.date() in calendar and calendar[t.date()][0] <= t < calendar[t.date()][1] and t + timedelta(minutes=1) <= now:
-                sessions.add(t.date())
-    if not sessions:
+
+    calendar = await cached_calendar(
+        request,
+        now.date() - timedelta(days=10),
+        now.date(),
+    )
+    if not calendar:
         raise HTTPException(404, "No recent session data")
-    session = max(sessions)
+
+    session = None
+    session_bars: dict[str, list[dict]] = {}
+
+    # Newest trading days first. Skip today's empty pre-open window.
+    for candidate in sorted((day for day in calendar if day <= now.date()), reverse=True):
+        opening, closing = calendar[candidate]
+        if candidate == now.date() and now < opening:
+            continue
+
+        day_start = datetime.combine(candidate, datetime.min.time(), tzinfo=ET)
+        end = min(now, closing + timedelta(minutes=1))
+        if end <= day_start:
+            continue
+
+        bars = await client.get_bars(symbols, day_start, end, "1Min")
+        if any(
+            latest_completed_bar(bars.get(symbol, []), candidate, opening, closing, now)
+            for symbol in symbols
+        ):
+            session = candidate
+            session_bars = bars
+            break
+
+    if session is None:
+        lookback_start = datetime.combine(
+            now.date() - timedelta(days=7),
+            datetime.min.time(),
+            tzinfo=ET,
+        )
+        session_bars = await client.get_bars(symbols, lookback_start, now, "1Min")
+        sessions = sessions_with_completed_bars(session_bars, calendar, now)
+        if not sessions:
+            raise HTTPException(404, "No recent session data")
+        session = max(sessions)
+
+    opening, closing = calendar[session]
     boundary = datetime.combine(session, datetime.min.time(), tzinfo=ET)
-    daily = await get_bars(SECTORS[sector], boundary-timedelta(days=14), boundary, "1Day")
-    quotes, times = {}, {}
-    for symbol in SECTORS[sector]:
-        previous = [b for b in daily.get(symbol, []) if datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET).date() < session]
-        candidates = []
-        for b in bars.get(symbol, []):
-            t = datetime.fromisoformat(b["t"].replace("Z", "+00:00")).astimezone(ET)
-            if t.date() == session and calendar[session][0] <= t < calendar[session][1] and t+timedelta(minutes=1) <= now:
-                candidates.append((t,b))
-        if not previous or not candidates:
+    daily = await client.get_bars(
+        symbols,
+        boundary - timedelta(days=14),
+        opening,
+        "1Day",
+    )
+    closes = previous_closes(symbols, daily, session)
+    quotes: dict[str, float] = {}
+    times: dict[str, str] = {}
+
+    for symbol in symbols:
+        if symbol not in closes:
             raise HTTPException(422, "Missing session data for " + symbol)
-        t,b = max(candidates,key=lambda item:item[0])
-        quotes[symbol] = round((b["c"]/previous[-1]["c"]-1)*100,2)
-        times[symbol] = (t+timedelta(minutes=1)).isoformat()
+        picked = latest_completed_bar(
+            session_bars.get(symbol, []),
+            session,
+            opening,
+            closing,
+            now,
+        )
+        if picked is None:
+            raise HTTPException(422, "Missing session data for " + symbol)
+        timestamp, bar = picked
+        try:
+            quotes[symbol] = pct_change(float(bar["c"]), closes[symbol])
+        except ValueError as exc:
+            raise HTTPException(422, f"Invalid price data for {symbol}") from exc
+        times[symbol] = (timestamp + timedelta(minutes=1)).isoformat()
+
     latest = max(times.values())
-    return {"meta":{"date":session.isoformat(),"sector":sector,"source":"Alpaca "+os.getenv("ALPACA_FEED","iex").upper(),"tickers":[{"ticker":s,"name":s} for s in SECTORS[sector]]},"frames":[{"t":datetime.fromisoformat(latest).strftime("%H:%M"),"timestamp":latest,"quotes":quotes,"quote_times":times}],"session_is_today":session==now.date(),"market_open":now.date() in calendar and calendar[now.date()][0] <= now < calendar[now.date()][1],"session_close":calendar[session][1].isoformat()}
+    return {
+        "meta": {
+            "date": session.isoformat(),
+            "sector": sector,
+            "source": source_label(),
+            "tickers": ticker_meta(symbols),
+        },
+        "frames": [
+            {
+                "t": datetime.fromisoformat(latest).strftime("%H:%M"),
+                "timestamp": latest,
+                "quotes": quotes,
+                "quote_times": times,
+            }
+        ],
+        "session_is_today": session == now.date(),
+        "market_open": is_market_open(now, calendar),
+        "session_close": closing.isoformat(),
+    }
+
+
+@app.get("/")
+def index():
+    return FileResponse(ROOT / "index.html")
+
+
+app.mount("/css", StaticFiles(directory=ROOT / "css"), name="css")
+app.mount("/js", StaticFiles(directory=ROOT / "js"), name="js")
+app.mount("/assets", StaticFiles(directory=ROOT / "assets"), name="assets")
+app.mount("/data", StaticFiles(directory=ROOT / "data"), name="data")

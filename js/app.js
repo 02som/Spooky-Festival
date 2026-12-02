@@ -4,8 +4,23 @@
 const $ = id => document.getElementById(id);
 
 
-const API = 'http://127.0.0.1:8000';
 const params = new URLSearchParams(location.search);
+const API = (() => {
+  const override = params.get('api');
+  if (override) return override.replace(/\/$/, '');
+  if (typeof window.SPOOKY_API === 'string' && window.SPOOKY_API) {
+    return window.SPOOKY_API.replace(/\/$/, '');
+  }
+  const host = location.hostname;
+  if (host === '127.0.0.1' || host === 'localhost') {
+    // Same-origin uvicorn (served by FastAPI) vs Live Server → local API.
+    if (location.port === '8000' || location.port === '8001') return '';
+    return 'http://127.0.0.1:8000';
+  }
+  // Production: API and UI share one origin when FastAPI serves static files.
+  return '';
+})();
+
 const mode = ['custom','live'].includes(params.get('mode')) ? params.get('mode') : 'historical';
 const liveMode = mode === 'live';
 const modeSelect = $('dataMode'), dateSelect = $('dataDate'), sectorSelect = $('dataSector');

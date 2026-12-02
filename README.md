@@ -147,12 +147,12 @@ python -m venv .venv
 Activate the virtual environment and install the dependencies.
 
 ```bash
-pip install fastapi uvicorn httpx python-dotenv tzdata
+pip install -r requirements.txt
 ```
 
 ### 3. Configure environment variables
 
-Create a `.env` file inside the `backend` directory.
+Copy `backend/.env.example` to `backend/.env` and set Alpaca Paper credentials.
 
 ```env
 ALPACA_API_KEY=your_api_key
@@ -163,17 +163,28 @@ ALPACA_FEED=iex
 
 API credentials must remain private and should never be committed to the repository.
 
-### 4. Start the backend
+### 4. Start the app
+
+From `backend/`:
 
 ```bash
 python -m uvicorn main:app --reload --port 8000
 ```
 
-### 5. Start the frontend
+Open `http://127.0.0.1:8000` — FastAPI serves both the API and the static frontend.
 
-Open `index.html` using VS Code Live Server on port 5500.
+Alternatively, open `index.html` with Live Server (port 5500) for frontend-only Historical Replay; Custom/Live still need the API on port 8000.
 
-Historical Replay uses bundled datasets, while Custom Replay and Live Market require the backend and valid Alpaca API credentials.
+## 🌐 Deploy (Kiroween)
+
+One public HTTPS URL serves UI + API (Render Blueprint: `render.yaml`).
+
+1. Push this repo to GitHub (public).
+2. On [Render](https://render.com): **New → Blueprint** → select this repository.
+3. Set secret env vars when prompted: `ALPACA_API_KEY`, `ALPACA_SECRET_KEY`.
+4. After deploy, open the Render URL — Historical / Custom / Live should work there.
+
+Free Render services may sleep after idle; the first request can take ~1 minute to wake.
 
 ## 🤖 AI-Assisted Development
 
