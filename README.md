@@ -219,3 +219,8 @@ Generative AI was used to support code implementation, debugging, visual asset c
 ---
 
 
+## Third-Party Assets
+
+- **Departure Mono** by Helena Zhang
+  - License: SIL Open Font License 1.1
+  - https://departuremono.com/

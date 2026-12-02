@@ -129,14 +129,26 @@ const characterFolders = {
   boss: ['boss 기본자세','boss 추격자세'],
   zombie: ['infected 기본자세','infected 추격자세'],
   neutral: ['neutral 기본자세','neutral 도주자세'],
-  human: ['survivor 기본자세'],
+  human: ['survivor 기본자세','neutral 도주자세'],
   safe: ['safe 기본 자세','safe 도주자세']
 };
 const baseNames = {boss:'boss',zombie:'infected',neutral:'neutral',human:'survivor',safe:'safe'};
-const loadFrames = folder => Promise.all([1,2,3,4].map(i => loadImage(`${folder}/f${i}.png`)));
+const loadFrames = (folder, suffix = '') =>
+    Promise.all(
+        [1,2,3,4].map(i =>
+            loadImage(`${folder}/f${i}${suffix}.png`)
+        )
+    );
 await Promise.all([
   ...Object.entries(characterFolders).map(async ([state, folders]) => {
-    const [base, special] = await Promise.all(folders.map(folder => loadFrames(`./assets/characters/${folder}`)));
+    const [base, special] = await Promise.all(
+        folders.map((folder, index) =>
+            loadFrames(
+                `./assets/characters/${folder}`,
+                state === 'human' && index === 1 ? '-1' : ''
+            )
+        )
+    );
     sequences[state] = {base, special: special || base};
     characterImages[state] = await loadImage(`./assets/characters/${baseNames[state]}.png`);
   }),
@@ -429,7 +441,9 @@ function drawSprite(f, frozen, attack, infection, rescue, fleeing) {
     const bob = frozen ? 0 : Math.abs(Math.sin(stride * Math.PI / 2)) * (1 + 2 * (f.panic || 0));
     function drawCharacter(state, opacity = 1) {
         const seq = sequences[state];
-        const special = attack && ['boss','zombie','cursed'].includes(state) || fleeing && ['neutral','safe','human'].includes(state);
+        const special =
+        (attack && ['boss','zombie','cursed'].includes(state)) ||
+        (fleeing && ['neutral','safe','human'].includes(state));
         const img = frozen ? characterImages[state] || animationImage(seq?.base,0) : animationImage(special ? seq?.special : seq?.base,stride) || characterImages[state];
 
         if (!img) return;
@@ -444,7 +458,7 @@ function drawSprite(f, frozen, attack, infection, rescue, fleeing) {
 
         ctx.save();
         ctx.globalAlpha = opacity;
-        if (['boss','zombie','cursed'].includes(state)) {
+        if (['boss','zombie','cursed','human','survivor','safe','neutral'].includes(state)) {
             ctx.translate(w, 0);
             ctx.scale(-1, 1);
         }
@@ -612,17 +626,24 @@ function render(dt = 0) {
     );
     f.button.setAttribute('aria-pressed',String(selected === f.ticker));
     f.button.classList.toggle('inspect-selected', selected === f.ticker);
-    const labelState = rescue && rescue.heal < .5 ? f.rescueFrom : isVictim && infection < .58 ? bite.fromState : f.state;
-    const labelImg = nameImages[`${labelState==='cursed'?'zombie':labelState}:${f.ticker}`];
-    const labelKey = `${labelState}:${f.ticker}`;
+    
+    const labelKey = f.ticker;
+
     if (f.labelKey !== labelKey) {
-      const ticker = document.createElement('span'); ticker.className='ticker';
-      if(labelImg) { const img=labelImg.cloneNode(); img.alt=f.ticker; img.className='ticker-art'; ticker.append(img); }
-      else ticker.textContent=f.ticker;
-      const change=document.createElement('span'); change.className='change';
-      f.quote.replaceChildren(ticker,change); f.changeNode=change; f.labelKey=labelKey;
+        const ticker = document.createElement('span');
+        ticker.className = 'ticker';
+        ticker.textContent = f.ticker;
+
+        const change = document.createElement('span');
+        change.className = 'change';
+
+        f.quote.replaceChildren(ticker, change);
+        f.changeNode = change;
+        f.labelKey = labelKey;
     }
-    f.changeNode.textContent=percent(f.value);
+
+    f.changeNode.textContent = percent(f.value);
+
     f.hint.textContent = isVictim && (phase === 'bite' || phase === 'freeze') ? 'BITTEN' :
       isVictim && phase === 'transform' ? 'TURNING' :
       recovered ? (rescue.a < 1.2 ? '✚ VACCINE' : rescue.a < 2 ? 'RECOVERING' : rescue.a < 3.8 ? 'AIRLIFT' : 'RESCUED!') : f.state === 'boss' ? 'BOSS' : '';
