@@ -346,4 +346,16 @@ Third-party assets remain subject to their respective licenses.
 
 ---
 
-**Every trading day is a new survival story.**
+## Music Credits
+
+Background music sourced from Pixabay:
+
+- [Quirky Children Music](https://pixabay.com/music/349960/) — Peaceful
+- [Quirky](https://pixabay.com/music/115451/) — Calm
+- [Halloween Quirky](https://pixabay.com/music/348136/) — Warning
+- [Quirky Halloween](https://pixabay.com/music/348403/) — Danger
+- [Adventures of a Rag Doll in the Afterlife](https://pixabay.com/music/295292/) — Witching Day
+
+All music is used under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
+
+Third-party audio assets are excluded from this project's MIT License and remain subject to their respective original licenses.
