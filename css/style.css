@@ -602,3 +602,9 @@ footer {
 .inspect-log { color:var(--text-secondary); max-height:84px; overflow:auto; }
 .inspect-log > div + div { border-top:1px solid var(--border); margin-top:4px; padding-top:4px; }
 .inspect-panel [hidden] { display:none !important; }
+
+/* Adaptive soundtrack */
+.header-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#soundToggle{background:var(--surface-detail);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;padding:8px 12px;cursor:pointer;font-size:11px}
+#soundToggle[aria-pressed=true]{color:var(--brand);border-color:var(--brand)}
+#soundStatus{color:var(--text-secondary);font-size:11px}

@@ -1,3 +1,4 @@
+import { soundtrack } from './audio.js';
 
 'use strict';
 
@@ -123,7 +124,7 @@ const loadImage = path => new Promise(resolve => {
   const img = new Image();
   img.onload = () => resolve(img);
   img.onerror = () => { console.warn('Missing asset:', path); resolve(null); };
-  img.src = path;
+  img.src = `${path}?v=20261204`;
 });
 const characterFolders = {
   boss: ['boss 기본자세','boss 추격자세'],
@@ -534,6 +535,7 @@ function render(dt = 0) {
   const bossTarget = bossPos && positions.filter(g => g.f.value >= 0 && g.x < bossPos.x && !rescuePose(g.f)).sort((a,b)=>b.x-a.x)[0];
   const pairGap = bossTarget ? bossPos.x-bossTarget.x : Infinity;
   const pairPanic = bossTarget ? clamp(1-(pairGap-bossGap)/(threatRange-bossGap),0,1) : 0;
+  soundtrack.update({playing, inspecting: !!selected, infected: fighters.filter(f=>f.value<0).length, total: fighters.length, chasing: phase !== 'run' || pairPanic > 0, witch: witchDay });
   fighters.forEach(f => {
     const speed = runSpeed(f);
     const fx = positions.find(g=>g.f===f).x;
@@ -700,6 +702,7 @@ function renderDetail() {
 }
 function setPlaying(value) {
   playing = value;
+  soundtrack.setPlaying(value);
   previousTime = undefined;
   $('play').textContent = value ? '⏸ Pause' : liveMode ? '▶ Resume' : '▶ Play';
 }
@@ -731,7 +734,9 @@ $('timeline').addEventListener('input', event => {
 $('restart').addEventListener('click', () => {setPlaying(false);reset();render();});
 $('play').addEventListener('click', () => {
   if (!liveMode && elapsed >= DURATION) reset();
+  if (!playing) soundtrack.unlock();
   setPlaying(!playing);
+  render();
 });
 $('close').addEventListener('click', closeInspect);
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && selected) closeInspect(); });
