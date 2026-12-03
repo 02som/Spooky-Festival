@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+assets/audio/*.mp3
 
 # Python
 .venv/
