@@ -169,14 +169,6 @@ function drawAsset(ctx,img,x,y,maxW,maxH) {
   return true;
 }
 
-const nameGroups = {boss:'bs',zombie:'if',cursed:'if',neutral:'nt',safe:'sf',human:'sv'};
-const nameTickers = ['AMAT','AMD','AVGO','INTC','MU','NVDA','QCOM','TXN'];
-const nameImages = {};
-await Promise.all(Object.entries(nameGroups).filter(([state])=>state!=='cursed').flatMap(([state,folder]) => nameTickers.filter(t=>!(state==='neutral'&&t==='NVDA')&&!(state==='safe'&&t==='AVGO')).map(async ticker => {
-  const file=state==='neutral'&&ticker==='AMAT'?'AMT':ticker;
-  nameImages[`${state}:${ticker}`]=await loadImage(`./assets/name/${folder}/${file}.png`);
-})));
-
 const percent = value => (value > 0 ? '+' : '') + value.toFixed(2) + '%';
 const track = $('track');
 const street = $('street');

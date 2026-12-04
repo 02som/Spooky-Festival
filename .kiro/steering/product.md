@@ -14,4 +14,16 @@ Turn relative stock performance into a zombie survival scene: falling names beco
 
 ## Stack
 
-HTML/CSS/Canvas frontend, FastAPI + httpx backend, Alpaca Market Data (IEX).
+HTML/CSS/Canvas frontend, FastAPI + httpx backend, Alpaca Market Data (IEX), adaptive BGM streamed from Cloudflare R2.
+
+## Detailed behavior contracts
+
+The mechanics below are implemented and should be treated as invariants — read the
+relevant file before changing `js/app.js`, `js/audio.js`, or the sector/date config
+that feeds them:
+
+- `.kiro/steering/market-and-zombie-states.md` — how a quote turns into a state (human/safe/neutral/zombie/cursed/boss)
+- `.kiro/steering/chase-and-bite.md` — the boss chase/bite/transform cinematic
+- `.kiro/steering/helicopter-rescue.md` — the vaccine/airlift recovery cinematic
+- `.kiro/steering/witching-day.md` — quad-witching date list and its visual/audio overrides
+- `.kiro/steering/audio-bgm.md` — adaptive soundtrack, hosted off-repo on Cloudflare R2
