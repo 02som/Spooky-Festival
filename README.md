@@ -6,6 +6,12 @@ A Halloween-themed stock market visualization that transforms financial data int
 
 **Built for Kiroween 2026 — Costume Contest.**
 
+## 🚀 [Launch the Live Demo](https://spooky-festival.onrender.com/)
+
+**No installation, login, or API credentials required.** Open the demo, select Historical Replay, and press Play. Enable SOUND for the full experience.
+
+> The free Render service may take approximately one minute to wake up after inactivity.
+
 ## 🎃 Overview
 
 Financial dashboards usually represent market movements through numbers, charts, and colors. What if stocks were characters trying to survive a zombie outbreak instead?
@@ -20,14 +26,14 @@ The horror theme is not just decoration — it is part of the data visualization
 
 Each character represents a stock, and its behavior reflects its percentage change relative to the previous trading day's closing price.
 
-| Market Condition | Character State |
-|---|---|
-| Strong positive performance (≥ +1%) | 🟢 Safe |
-| Positive performance (0% < change < +1%) | 🟡 Survivor |
-| No change (0%) | 🔵 Neutral |
-| Negative performance (< 0%) | 🧟 Zombie |
-| Largest negative return | 🔴 Boss |
-| Recovery from negative to positive | 💉 Vaccine & Rescue |
+| **Market Condition**                     | **Character State** |
+| ---------------------------------------- | ------------------- |
+| Strong positive performance (≥ +1%)      | 🟢 Safe             |
+| Positive performance (0% < change < +1%) | 🟡 Survivor         |
+| No change (0%)                           | 🔵 Neutral          |
+| Negative performance (< 0%)              | 🧟 Zombie           |
+| Largest negative return                  | 🔴 Boss             |
+| Recovery from negative to positive       | 💉 Vaccine & Rescue |
 
 Character positions and movement speeds dynamically respond to market performance.
 
@@ -123,24 +129,29 @@ The inspection panel displays:
 - Infection and recovery event logs.
 - Color-coded performance of related stocks.
 
+### 🎵 Dynamic Background Music
+
+Five looping soundtracks reflect peaceful, calm, warning, danger, and Witching Day conditions. Audio is hosted on Cloudflare R2, with crossfades and fallback handling designed to keep the simulation running even when audio fails. Sound is optional.
+
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | HTML, CSS, JavaScript |
-| Animation | Canvas API, CSS |
-| Backend | Python, FastAPI |
-| Market Data | Alpaca Market Data API — IEX |
-| HTTP Client | HTTPX |
-| Configuration | python-dotenv |
-| Typography | Departure Mono |
-| Deployment | Render |
-| Version Control | Git, GitHub |
-| AI-Assisted Development | Kiro, Generative AI |
+| **Layer**               | **Technology**               |
+| ----------------------- | ---------------------------- |
+| Frontend                | HTML, CSS, JavaScript        |
+| Animation               | Canvas API, CSS              |
+| Backend                 | Python, FastAPI              |
+| Market Data             | Alpaca Market Data API — IEX |
+| HTTP Client             | HTTPX                        |
+| Configuration           | python-dotenv                |
+| Typography              | Departure Mono               |
+| Deployment              | Render                       |
+| Audio Hosting           | Cloudflare R2                |
+| Version Control         | Git, GitHub                  |
+| AI-Assisted Development | Kiro, Generative AI          |
 
 ## ⚙️ System Architecture
 
-```text
+```
              Alpaca Market Data API
                        │
                        ▼
@@ -165,15 +176,19 @@ The inspection panel displays:
                        │
                        ▼
               Interactive Simulation
+
 ```
 
 Predefined historical scenarios can also be loaded directly from bundled JSON datasets.
 
 ## 📁 Project Structure
 
-```text
+```
 Spooky-Festival/
 ├── .kiro/
+│   ├── steering/
+│   ├── specs/preload-and-audio-resilience/
+│   └── hooks/check-js-on-save.json
 ├── assets/
 │   ├── backgrounds/
 │   ├── characters/
@@ -198,6 +213,7 @@ Spooky-Festival/
 │   └── scenarios.json
 ├── js/
 │   ├── app.js
+│   ├── audio.js
 │   ├── config.js
 │   ├── market-calendar.js
 │   └── market-data.js
@@ -206,20 +222,21 @@ Spooky-Festival/
 ├── .gitignore
 ├── LICENSE
 └── README.md
+
 ```
 
 ## 🚀 Getting Started
 
 ### 1. Clone the repository
 
-```bash
+```
 git clone https://github.com/02som/Spooky-Festival.git
 cd Spooky-Festival
 ```
 
 ### 2. Set up the backend
 
-```bash
+```
 cd backend
 python -m venv .venv
 ```
@@ -228,19 +245,19 @@ Activate the virtual environment.
 
 **Windows (CMD)**
 
-```cmd
+```
 .venv\Scripts\activate
 ```
 
 **macOS / Linux**
 
-```bash
+```
 source .venv/bin/activate
 ```
 
 Install the dependencies.
 
-```bash
+```
 pip install -r requirements.txt
 ```
 
@@ -248,7 +265,7 @@ pip install -r requirements.txt
 
 Copy `backend/.env.example` to `backend/.env` and configure your Alpaca credentials.
 
-```env
+```
 ALPACA_API_KEY=your_api_key
 ALPACA_SECRET_KEY=your_secret_key
 ALPACA_ENDPOINT=https://paper-api.alpaca.markets/v2
@@ -261,13 +278,13 @@ API credentials must remain private and should never be committed to the reposit
 
 From the `backend/` directory:
 
-```bash
+```
 python -m uvicorn main:app --reload --port 8000
 ```
 
 Open:
 
-**http://127.0.0.1:8000**
+[**http://127.0.0.1:8000**](http://127.0.0.1:8000/)
 
 FastAPI serves both the API and the static frontend.
 
@@ -287,15 +304,26 @@ A single public HTTPS endpoint serves both the frontend and backend API.
 
 Free Render services may enter an idle state. The initial request after inactivity may take approximately one minute.
 
-## 🤖 AI-Assisted Development
+## 🤖 Development with Kiro
 
-This project was developed through an AI-assisted prototyping workflow.
+We used Kiro during final code review, stabilization, and testing. Our team defined the concept, simulation rules, visual direction, and interaction design; other generative AI tools also supported prototyping and implementation.
 
-Kiro was used to assist with debugging during development. Generative AI also supported code implementation, troubleshooting, visual prototyping, and documentation.
+- **Steering:** Six documents capture market-state rules, chase and bite behavior, helicopter rescue, Witching Day effects, and audio behavior.
+- **Specs:** Requirements, design, and implementation tasks guided the removal of unused ticker-image loading and improvements to audio failure recovery and crossfades.
+- **Agent Hooks:** A lightweight JavaScript file-change hook reports syntax, runtime, and local asset-reference issues without automatically modifying code. It was verified on file creation; editor-save behavior was not independently verified.
 
-The team defined the project concept, market-to-character rules, interaction design, visual direction, and overall user experience.
+### Validation results
 
-AI-generated suggestions were reviewed, adapted, and integrated into the application by the team.
+| Check | Reported result |
+| --- | --- |
+| Automated checks | 95 passed across four suites |
+| Unused ticker-image requests | 38 → 0 |
+| Median time to first runner (local) | 255 ms → 206 ms (~19% faster) |
+| Animation regression comparison | 72 pixel-identical screenshots |
+
+These are Kiro-reported local test results. Audio and API failure scenarios used simulated responses; real-device audio and production API behavior were not covered by those automated tests.
+
+The workflow artifacts are included in [`.kiro/`](.kiro/).
 
 ## ⚠️ Limitations
 
@@ -304,6 +332,7 @@ AI-generated suggestions were reviewed, adapted, and integrated into the applica
 - Live Market uses periodic polling rather than tick-by-tick streaming.
 - Live inspection history accumulates from observations retrieved during the current session.
 - Infection, pursuit, and recovery are visual metaphors, not indicators of causal relationships between stocks.
+- Audio availability depends on external hosting; playback may be limited by browser policies or hosting rate limits.
 - The application is an experimental visualization, not a financial analysis or trading tool.
 
 ## 🔮 Future Improvements
@@ -316,11 +345,11 @@ AI-generated suggestions were reviewed, adapted, and integrated into the applica
 
 ## 👥 Team
 
-| Member | Role |
-|---|---|
-| Somin Lee | Project Lead, Planning, Frontend & Integration |
-| Jisu Han | Backend, Data Processing & Deployment |
-| Hyunju Oh | Visual Design & Character Assets |
+| **Member** | **Role**                                       |
+| ---------- | ---------------------------------------------- |
+| Somin Lee  | Project Lead, Planning, Frontend & Integration |
+| Jisu Han   | Backend, Data Processing & Deployment          |
+| Hyunju Oh  | Visual Design & Character Assets               |
 
 ## 📜 Third-Party Assets
 
@@ -328,7 +357,7 @@ AI-generated suggestions were reviewed, adapted, and integrated into the applica
 
 - Designer: Helena Zhang
 - License: SIL Open Font License 1.1
-- Website: https://departuremono.com/
+- Website: [https://departuremono.com/](https://departuremono.com/)
 
 The font is distributed with its original license in `assets/fonts/`.
 
@@ -336,17 +365,9 @@ The font is distributed with its original license in `assets/fonts/`.
 
 Market data is provided through the Alpaca Market Data API.
 
-- https://alpaca.markets/
+- [https://alpaca.markets/](https://alpaca.markets/)
 
-## 📄 License
-
-See [LICENSE](./LICENSE) for the project license.
-
-Third-party assets remain subject to their respective licenses.
-
----
-
-## Music Credits
+### Music Credits
 
 Background music sourced from Pixabay:
 
@@ -359,3 +380,9 @@ Background music sourced from Pixabay:
 All music is used under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
 Third-party audio assets are excluded from this project's MIT License and remain subject to their respective original licenses.
+
+## 📄 License
+
+See [LICENSE](https://github.com/02som/Spooky-Festival/blob/main/LICENSE) for the project license.
+
+Third-party assets remain subject to their respective licenses.
